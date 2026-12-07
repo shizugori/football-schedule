@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>2026–27 クラブ日程・休養日数（中何日）比較ダッシュボード</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic rest-day & status tokens */
+      --positive: #198038;
+      --positive-bg: #defbe6;
+      --warning: #b25600;
+      --warning-bg: #fff1e0;
+      --error-bg: #ffd7d9;
+      --neutral-bg: #e8e8e8;
+      --neutral-ink: #393939;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-5: #b28600;
+      --data-6: #198038;
+      --data-7: #da1e28;
+      --data-8: #0072c3;
+      --data-9: #8a3800;
+      --data-10: #520408;
+      --data-11: #004144;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+      --font-body: 'Noto Sans JP', 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', 'Noto Sans JP', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --focus: #0f62fe;
+
+      /* Type scale */
+      --display-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
+      --headline-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.4375rem);
+      --subhead-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --body-size: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+      --label-size: 0.75rem;
+
+      /* Spacing */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .masthead-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+      margin-bottom: var(--space-xs);
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+    .subhead-desc {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+    .ref-date-badge {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      margin: 0;
+      line-height: 1.25;
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    /* Control Toolbar */
+    .controls-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .controls-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    /* Buttons & Toggles */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 40px;
+      padding: 0 var(--space-md);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 0;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover { background: var(--surface-container-high); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 var(--space-sm);
+      font-size: 0.75rem;
+    }
+    .btn-active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+
+    /* Official-only Toggle Switch */
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: flex-end;
+    }
+    .switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 40px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      cursor: pointer;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .switch-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .switch-track {
+      width: 34px;
+      height: 18px;
+      background: var(--outline);
+      border-radius: var(--rounded-full);
+      position: relative;
+      transition: background-color var(--dur-micro) var(--ease-in-out);
+      flex-shrink: 0;
+    }
+    .switch-btn[aria-pressed="true"] .switch-track {
+      background: var(--primary);
+    }
+    .switch-knob {
+      width: 14px;
+      height: 14px;
+      background: var(--background);
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform var(--dur-micro) var(--ease-in-out);
+    }
+    .switch-btn[aria-pressed="true"] .switch-knob {
+      transform: translateX(16px);
+    }
+
+    select.carbon-select {
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    /* Club Selector Matrix */
+    .club-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .club-group-box {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--rule);
+    }
+    .club-group-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .club-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .club-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 10px;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .club-chip:hover { background: var(--surface-container-high); }
+    .club-chip[aria-pressed="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .club-swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Legend & Tooltip Strip */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--on-surface);
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+    }
+    .notation-help {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8125rem;
+      background: var(--background);
+      padding: 4px 10px;
+      border: var(--rule);
+    }
+    .help-trigger {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+      width: 20px;
+      height: 20px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .help-popover {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: min(340px, 85vw);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      box-shadow: var(--shadow-2);
+      padding: var(--space-md);
+      z-index: 30;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+    .help-popover.open { display: block; }
+
+    /* Rest Day Badges */
+    .rest-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--rounded-full);
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .rest-red {
+      background: var(--error-bg);
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+    .rest-amber {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+    .rest-green {
+      background: var(--positive-bg);
+      color: var(--positive);
+      border: 1px solid var(--positive);
+    }
+    .rest-neutral {
+      background: var(--neutral-bg);
+      color: var(--neutral-ink);
+      border: 1px solid var(--outline-variant);
+    }
+
+    /* Comparison KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .club-kpi-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .club-kpi-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .club-kpi-name {
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0;
+    }
+    .club-league-tag {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      background: var(--background);
+      padding: 2px 6px;
+      border: var(--rule);
+      color: var(--on-surface-variant);
+    }
+    .kpi-main-figure {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+    .kpi-sub-split {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+    .density-bar-wrap {
+      display: flex;
+      height: 10px;
+      width: 100%;
+      background: var(--surface-container-high);
+      overflow: hidden;
+      gap: 1px;
+    }
+    .density-seg-red { background: var(--error); }
+    .density-seg-amber { background: var(--warning); }
+    .density-seg-green { background: var(--positive); }
+    .density-seg-neutral { background: var(--outline); }
+    .kpi-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-xs);
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+    }
+    .kpi-stat-cell span {
+      display: block;
+      color: var(--on-surface-variant);
+      font-size: 0.6875rem;
+    }
+
+    /* Monthly Congestion Matrix */
+    .matrix-scroll {
+      overflow-x: auto;
+      border: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--outline);
+      white-space: nowrap;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody td {
+      padding: 9px 12px;
+      border-bottom: var(--rule);
+      vertical-align: middle;
+    }
+    .num-cell {
+      font-family: var(--font-label);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .heat-cell {
+      font-family: var(--font-label);
+      text-align: center;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .heat-high { background: var(--error-bg); color: var(--error); font-weight: 600; }
+    .heat-mid { background: var(--warning-bg); color: var(--warning); font-weight: 600; }
+    .heat-low { background: var(--positive-bg); color: var(--positive); }
+
+    /* Tabs for Calendar vs Table */
+    .view-tabs {
+      display: flex;
+      border-bottom: var(--rule);
+      gap: var(--space-md);
+    }
+    .view-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+    }
+    .view-tab[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Monthly Calendar Grid */
+    .month-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .month-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .month-pill {
+      min-height: 34px;
+      padding: 4px 10px;
+      border: var(--rule);
+      background: var(--surface-container);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: var(--on-surface);
+    }
+    .month-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-top: var(--rule);
+      border-left: var(--rule);
+    }
+    .cal-weekday {
+      background: var(--surface-container-high);
+      padding: 6px 8px;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+      border-right: var(--rule);
+      border-bottom: var(--rule);
+    }
+    .cal-cell {
+      min-height: 108px;
+      padding: 6px;
+      border-right: var(--rule);
+      border-bottom: var(--rule);
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cal-cell.other-month {
+      background: var(--surface-container);
+      opacity: 0.55;
+    }
+    .cal-cell.is-today {
+      background: var(--primary-container);
+    }
+    .cal-day-num {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cal-today-tag {
+      font-size: 0.625rem;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: 1px 4px;
+    }
+    .cal-match-item {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: 3px 5px;
+      font-size: 0.72rem;
+      line-height: 1.3;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cal-match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+    .cal-match-opp {
+      color: var(--on-surface);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cal-match-meta {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Timeline / Schedule Table Filters */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: flex-end;
+      margin-bottom: var(--space-md);
+    }
+    .comp-pill {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    .comp-ucl { background: var(--primary-container); color: var(--on-primary-container); font-weight: 600; }
+    .comp-pre { background: var(--neutral-bg); color: var(--on-surface-variant); }
+    .score-pill {
+      font-family: var(--font-label);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .upcoming-time {
+      font-family: var(--font-label);
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .club-tag-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      background: var(--surface-container);
+      padding: var(--space-xl);
+      text-align: center;
+      border: var(--rule);
+    }
+
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    @media (max-width: 760px) {
+      .calendar-grid {
+        grid-template-columns: 1fr;
+      }
+      .cal-weekday { display: none; }
+      .cal-cell.other-month { display: none; }
+      .cal-cell { min-height: auto; }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-sm); gap: var(--space-md); }
+      .kpi-stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Header -->
+    <header class="masthead">
+      <div>
+        <div class="masthead-meta">2026–27 SEASON SCHEDULE &amp; CONGESTION EXPLORER · JST</div>
+        <h1 class="headline"><strong>全11クラブ</strong> 日程・休養日数（中何日）比較ダッシュボード</h1>
+        <p class="subhead-desc">Jリーグ5クラブと欧州6クラブの2026–27シーズン日程を横断比較。試合間隔（中何日）の過密スケジュールや、プレシーズン除外時の公式戦負荷を即座に可視化します。</p>
+      </div>
+      <div class="ref-date-badge">
+        <div>基準日: <strong>2026-12-06</strong> (12月上旬)</div>
+        <div>表記例: <strong>52 (27/25)</strong> = 合計 (終了/残り)</div>
+      </div>
+    </header>
+
+    <!-- Controls Panel -->
+    <section class="controls-panel" aria-label="比較コントロール">
+      <div class="controls-top-row">
+        <div class="control-group">
+          <span class="control-label">クイック比較プリセット</span>
+          <div class="preset-group">
+            <button type="button" class="btn btn-sm" onclick="applyPreset('jleague_acl')">J1上位・ACL勢 (鹿島・町田・浦和)</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('jleague_all')">Jリーグ全5クラブ</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('europe_ucl')">欧州CL勢 (Real・PSG・Man City・Bayern・Inter・PSV)</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('all')">全11クラブ</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="control-group">
+            <span class="control-label">対象試合フィルター</span>
+            <button type="button" id="btn-official-only" class="switch-btn" aria-pressed="false" onclick="toggleOfficialOnly()">
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              <span id="official-only-label">プレシーズン・練習試合(TM)を含める</span>
+            </button>
+          </div>
+
+          <div class="control-group">
+            <label for="comp-category-select" class="control-label">大会カテゴリ</label>
+            <select id="comp-category-select" class="carbon-select" onchange="setCompCategory(this.value)">
+              <option value="all">すべての大会</option>
+              <option value="league">国内リーグ戦のみ</option>
+              <option value="continental">国際大会 (CL / ACLE / ACL2)</option>
+              <option value="cup">国内カップ・スーパー杯</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="club-groups">
+        <div class="club-group-box">
+          <div class="club-group-title">
+            <span>JAPAN — Jリーグ (5クラブ)</span>
+            <button type="button" class="btn btn-sm" onclick="toggleRegion('JP')">一括切替</button>
+          </div>
+          <div id="club-chips-jp" class="club-chips"></div>
+        </div>
+        <div class="club-group-box">
+          <div class="club-group-title">
+            <span>EUROPE — 欧州主要クラブ (6クラブ)</span>
+            <button type="button" class="btn btn-sm" onclick="toggleRegion('EU')">一括切替</button>
+          </div>
+          <div id="club-chips-eu" class="club-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legend & Match Count Breakdown -->
+    <section class="legend-bar" aria-label="凡例と試合数表記の説明">
+      <div class="legend-items">
+        <span class="mono-label">休養日数（中何日）凡例:</span>
+        <span class="legend-item"><span class="rest-badge rest-red">中2日以下</span> 過密連戦（要ローテーション）</span>
+        <span class="legend-item"><span class="rest-badge rest-amber">中3日</span> タイト日程</span>
+        <span class="legend-item"><span class="rest-badge rest-green">中4〜6日</span> 標準間隔</span>
+        <span class="legend-item"><span class="rest-badge rest-neutral">中7日以上</span> 十分な休養</span>
+      </div>
+      <div class="notation-help">
+        <span>試合数表記: <strong class="mono-label" style="color: var(--on-surface);">52 (27/25)</strong></span>
+        <button type="button" class="help-trigger" id="help-btn" aria-expanded="false" aria-controls="notation-popover" onclick="toggleNotationHelp()" title="表記の詳細説明">?</button>
+        <div id="notation-popover" class="help-popover" role="region" aria-label="試合数内訳の説明">
+          <strong>試合数内訳の見方（例: 52 (27/25)）</strong>
+          <p style="margin: 6px 0 0;">
+            左側の数値 <strong>52</strong> はシーズン登録試合の<strong>合計数</strong>、括弧内の <strong>27/25</strong> は<strong>2026年12月上旬（基準日: 12月6日）時点での「終了済み試合数 / 残り試合数」</strong>を示します。プレシーズン除外ON時は公式戦のみで再計算されます。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Selected Club KPI Cards -->
+    <section aria-labelledby="sec-kpi-heading">
+      <div class="section-head">
+        <h2 id="sec-kpi-heading" class="section-title">選択クラブ別サマリー ＆ 過密日程密度</h2>
+        <span id="kpi-count-label" class="mono-label"></span>
+      </div>
+      <div id="kpi-cards-container" class="kpi-grid"></div>
+    </section>
+
+    <!-- Section 2: Monthly Match Density Matrix -->
+    <section aria-labelledby="sec-matrix-heading">
+      <div class="section-head">
+        <h2 id="sec-matrix-heading" class="section-title">月別試合数・連戦密度マトリクス（2026年7月〜2027年6月）</h2>
+        <span class="mono-label">セル表記: 試合数 (うち中3日以下)</span>
+      </div>
+      <div id="matrix-container" class="matrix-scroll"></div>
+    </section>
+
+    <!-- Section 3: Interactive Calendar & Detailed Schedule Views -->
+    <section aria-labelledby="sec-schedule-heading">
+      <div class="section-head">
+        <h2 id="sec-schedule-heading" class="section-title">カレンダー ＆ 詳細日程一覧</h2>
+        <div class="view-tabs" role="tablist" aria-label="表示切替">
+          <button type="button" role="tab" id="tab-calendar" class="view-tab" aria-selected="true" onclick="switchViewTab('calendar')">月間カレンダー比較</button>
+          <button type="button" role="tab" id="tab-table" class="view-tab" aria-selected="false" onclick="switchViewTab('table')">詳細スケジュール表</button>
+        </div>
+      </div>
+
+      <!-- Calendar View -->
+      <div id="panel-calendar">
+        <div class="month-nav">
+          <div class="month-pills" id="calendar-month-pills"></div>
+          <div style="display: flex; gap: var(--space-xs);">
+            <button type="button" class="btn btn-sm" onclick="stepMonth(-1)">← 前月</button>
+            <button type="button" class="btn btn-sm" onclick="stepMonth(1)">次月 →</button>
+          </div>
+        </div>
+        <div id="calendar-grid-container"></div>
+      </div>
+
+      <!-- Detailed Table View -->
+      <div id="panel-table" style="display: none;">
+        <div class="table-toolbar">
+          <div class="control-group">
+            <label for="table-month-select" class="control-label">月で絞り込み</label>
+            <select id="table-month-select" class="carbon-select" onchange="setTableMonth(this.value)">
+              <option value="all">全期間 (2026年7月〜2027年6月)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="table-rest-select" class="control-label">休養日数で絞り込み</label>
+            <select id="table-rest-select" class="carbon-select" onchange="setTableRestFilter(this.value)">
+              <option value="all">すべて表示</option>
+              <option value="tight">過密日程のみ（中3日以下）</option>
+              <option value="red">超過密のみ（中2日以下）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="table-status-select" class="control-label">ステータス</label>
+            <select id="table-status-select" class="carbon-select" onchange="setTableStatusFilter(this.value)">
+              <option value="all">すべて（終了＋予定）</option>
+              <option value="completed">終了済みのみ</option>
+              <option value="remaining">残り日程のみ</option>
+            </select>
+          </div>
+          <div class="control-group" style="flex: 1; min-width: 180px;">
+            <label for="table-search-input" class="control-label">対戦相手・スタジアム検索</label>
+            <input id="table-search-input" type="text" class="carbon-select" style="width: 100%;" placeholder="例: 川崎, Barcelona, 埼玉..." oninput="setTableSearch(this.value)">
+          </div>
+        </div>
+        <div id="table-container" class="matrix-scroll"></div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span>出典: 各クラブ 2026–27日程データ（Jリーグ公式・クラブ発表日程 / FotMob / さっかりん記録ベース、JST表記）</span>
+      <span>基準日: 2026年12月6日 · 開始時刻未定の試合は「終日」として表示</span>
+    </footer>
+  </main>
+
+  <script>
+    // Compact dataset for all 11 clubs:
+    // Each match: [date(YYYY-MM-DD), time(HH:MM or '終日'), matchAndScore, competition, venue, isPreseason(1/0)]
+    const CLUBS = [
+      {
+        id: 'kashima', name: '鹿島アントラーズ', short: '鹿島', region: 'JP', league: 'J1', color: 'var(--data-7)',
+        matches: [
+          [`2026-08-07`,`19:26`,`J1 横浜FM 3-4 鹿島`,`J1 第1節`,`MUFGスタジアム`,0],
+          [`2026-08-15`,`18:03`,`J1 鹿島 2-1 名古屋`,`J1 第2節`,`メルカリスタジアム`,0],
+          [`2026-08-22`,`18:03`,`J1 鹿島 3-2 福岡`,`J1 第3節`,`メルカリスタジアム`,0],
+          [`2026-08-26`,`19:00`,`天皇杯 鹿島 3-0 アトレチコ鈴鹿`,`天皇杯 2回戦`,`メルカリスタジアム`,0],
+          [`2026-08-29`,`19:03`,`J1 東京V 0-2 鹿島`,`J1 第4節`,`味の素スタジアム`,0],
+          [`2026-09-02`,`19:03`,`J1 水戸 4-2 鹿島`,`J1 第5節`,`水戸信用金庫スタジアム`,0],
+          [`2026-09-06`,`18:03`,`J1 鹿島 0-1 浦和`,`J1 第6節`,`メルカリスタジアム`,0],
+          [`2026-09-11`,`19:04`,`J1 神戸 2-1 鹿島`,`J1 第7節`,`ノエビアスタジアム神戸`,0],
+          [`2026-09-15`,`19:01`,`ACLE 鹿島 7-1 ニューカッスル・ジェッツ`,`ACLE リーグステージ 第1節`,`メルカリスタジアム`,0],
+          [`2026-09-19`,`18:03`,`J1 川崎 3-3 鹿島`,`J1 第8節`,`Uvanceとどろきスタジアム by Fujitsu`,0],
+          [`2026-09-23`,`17:00`,`天皇杯 鹿島 3-1 甲府`,`天皇杯 3回戦`,`メルカリスタジアム`,0],
+          [`2026-10-09`,`19:04`,`J1 鹿島 2-0 G大阪`,`J1 第9節`,`メルカリスタジアム`,0],
+          [`2026-10-13`,`21:15`,`ACLE コンアン・ハノイ 0-1 鹿島`,`ACLE リーグステージ 第2節`,`ハンダイスタジアム`,0],
+          [`2026-10-17`,`15:04`,`J1 鹿島 2-0 長崎`,`J1 第10節`,`メルカリスタジアム`,0],
+          [`2026-10-21`,`19:03`,`J1 京都 2-2 鹿島`,`J1 第11節`,`サンガスタジアム by KYOCERA`,0],
+          [`2026-10-24`,`15:03`,`J1 鹿島 2-3 柏`,`J1 第12節`,`メルカリスタジアム`,0],
+          [`2026-10-28`,`19:01`,`ACLE 鹿島 3-0 浦項スティーラース`,`ACLE リーグステージ 第3節`,`メルカリスタジアム`,0],
+          [`2026-10-31`,`15:04`,`J1 鹿島 4-1 C大阪`,`J1 第13節`,`メルカリスタジアム`,0],
+          [`2026-11-04`,`21:15`,`ACLE ブリーラム・ユナイテッド 0-0 鹿島`,`ACLE リーグステージ 第4節`,`ブリーラムスタジアム`,0],
+          [`2026-11-07`,`15:03`,`J1 FC東京 2-0 鹿島`,`J1 第14節`,`味の素スタジアム`,0],
+          [`2026-11-11`,`19:03`,`JC 横浜FM 2-3 鹿島`,`Jリーグカップ 準々決勝 第1節`,`日産スタジアム`,0],
+          [`2026-11-15`,`15:03`,`JC 鹿島 3-2 横浜FM`,`Jリーグカップ 準々決勝 第2節`,`メルカリスタジアム`,0],
+          [`2026-11-20`,`19:03`,`J1 鹿島 1-1 清水`,`J1 第15節`,`メルカリスタジアム`,0],
+          [`2026-11-25`,`19:00`,`ACLE 鹿島 3-0 全北現代`,`ACLE リーグステージ 第5節`,`メルカリスタジアム`,0],
+          [`2026-11-28`,`15:03`,`J1 鹿島 1-1 岡山`,`J1 第17節`,`メルカリスタジアム`,0],
+          [`2026-12-02`,`21:15`,`ACLE ポートFC 1-1 鹿島`,`ACLE リーグステージ 第6節`,`パトゥムターニースタジアム`,0],
+          [`2026-12-05`,`13:03`,`J1 千葉 3-2 鹿島`,`J1 第18節`,`フクダ電子アリーナ`,0],
+          [`2026-12-09`,`19:00`,`天皇杯 鹿島-C大阪`,`天皇杯 4回戦`,`メルカリスタジアム`,0],
+          [`2026-12-13`,`14:00`,`J1 広島-鹿島`,`J1 第19節`,`エディオンピースウイング広島`,0],
+          [`2026-12-16`,`19:00`,`J1 鹿島-町田`,`J1 第16節`,`メルカリスタジアム`,0],
+          [`2026-12-19`,`15:00`,`J1 鹿島-東京V`,`J1 第20節`,`MUFGスタジアム`,0],
+          [`2027-02-09`,`19:00`,`ACLE 大田ハナ・シチズン-鹿島`,`ACLE リーグステージ 第7節`,`大田ワールドカップスタジアム`,0],
+          [`2027-02-13`,`終日`,`J1 鹿島-水戸`,`J1 第21節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-02-16`,`19:00`,`ACLE 鹿島-ラーチャブリーFC`,`ACLE リーグステージ 第8節`,`メルカリスタジアム`,0],
+          [`2027-02-20`,`終日`,`J1 浦和-鹿島`,`J1 第22節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-02-27`,`終日`,`J1 岡山-鹿島`,`J1 第23節(時刻未定)`,`JFE晴れの国スタジアム`,0],
+          [`2027-03-06`,`終日`,`J1 鹿島-千葉`,`J1 第24節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-03-10`,`終日`,`J1 町田-鹿島`,`J1 第25節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-03-13`,`終日`,`J1 鹿島-広島`,`J1 第26節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-03-21`,`18:00`,`J1 清水-鹿島`,`J1 第27節`,`MUFGスタジアム`,0],
+          [`2027-03-24`,`19:00`,`JC 柏-鹿島`,`Jリーグカップ 準決勝 第1節`,`三協フロンテア柏スタジアム`,0],
+          [`2027-03-28`,`15:00`,`JC 鹿島-柏`,`Jリーグカップ 準決勝 第2節`,`メルカリスタジアム`,0],
+          [`2027-04-03`,`終日`,`J1 鹿島-横浜FM`,`J1 第28節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-04-10`,`終日`,`J1 名古屋-鹿島`,`J1 第29節(時刻未定)`,`-`,0],
+          [`2027-04-17`,`終日`,`J1 C大阪-鹿島`,`J1 第30節(時刻未定)`,`YANMAR HANASAKA STADIUM`,0],
+          [`2027-04-24`,`終日`,`J1 鹿島-京都`,`J1 第31節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-04-29`,`終日`,`J1 鹿島-神戸`,`J1 第32節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-05-03`,`終日`,`J1 G大阪-鹿島`,`J1 第33節(時刻未定)`,`パナソニックスタジアム吹田`,0],
+          [`2027-05-09`,`終日`,`J1 鹿島-川崎`,`J1 第34節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-05-15`,`終日`,`J1 長崎-鹿島`,`J1 第35節(時刻未定)`,`PEACE STADIUM Connected by SoftBank`,0],
+          [`2027-05-22`,`14:00`,`J1 福岡-鹿島`,`J1 第36節`,`MUFGスタジアム`,0],
+          [`2027-05-29`,`終日`,`J1 柏-鹿島`,`J1 第37節(時刻未定)`,`三協フロンテア柏スタジアム`,0],
+          [`2027-06-06`,`終日`,`J1 鹿島-FC東京`,`J1 第38節(時刻未定)`,`メルカリスタジアム`,0]
+        ]
+      },
+      {
+        id: 'machida', name: 'FC町田ゼルビア', short: '町田', region: 'JP', league: 'J1', color: 'var(--data-1)',
+        matches: [
+          [`2026-08-08`,`19:05`,`J1 FC東京 1-5 町田`,`J1 第1節`,`味の素スタジアム`,0],
+          [`2026-08-15`,`19:04`,`J1 千葉 0-4 町田`,`J1 第2節`,`フクダ電子アリーナ`,0],
+          [`2026-08-23`,`19:35`,`J1 町田 3-1 浦和`,`J1 第3節`,`MUFGスタジアム`,0],
+          [`2026-08-26`,`18:30`,`天皇杯 町田 3-0 岩手`,`天皇杯 2回戦`,`町田GIONスタジアム`,0],
+          [`2026-08-29`,`18:03`,`J1 水戸 1-1 町田`,`J1 第4節`,`水戸信用金庫スタジアム`,0],
+          [`2026-09-02`,`19:03`,`J1 町田 2-1 川崎`,`J1 第5節`,`町田GIONスタジアム`,0],
+          [`2026-09-06`,`18:03`,`J1 名古屋 1-3 町田`,`J1 第6節`,`豊田スタジアム`,0],
+          [`2026-09-12`,`19:05`,`J1 町田 1-1 横浜FM`,`J1 第7節`,`MUFGスタジアム`,0],
+          [`2026-09-17`,`19:00`,`ACL2 町田 2-0 PRKスヴァイリエン`,`ACL2 GS 第1節`,`町田GIONスタジアム`,0],
+          [`2026-09-20`,`17:03`,`J1 町田 2-4 柏`,`J1 第8節`,`町田GIONスタジアム`,0],
+          [`2026-09-23`,`17:00`,`天皇杯 町田 2-1 栃木C`,`天皇杯 3回戦`,`町田GIONスタジアム`,0],
+          [`2026-10-03`,`16:03`,`JC 町田 0-0 (PK 5-3) 京都`,`Jリーグカップ 1stR 第4節`,`町田GIONスタジアム`,0],
+          [`2026-10-10`,`19:03`,`J1 京都 0-1 町田`,`J1 第9節`,`サンガスタジアム by KYOCERA`,0],
+          [`2026-10-15`,`21:15`,`ACL2 タンピネス・ローバーズ 0-1 町田`,`ACL2 GS 第2節`,`ジャランベサールスタジアム`,0],
+          [`2026-10-18`,`16:03`,`J1 町田 3-0 福岡`,`J1 第10節`,`町田GIONスタジアム`,0],
+          [`2026-10-21`,`19:03`,`J1 清水 0-5 町田`,`J1 第11節`,`IAIスタジアム日本平`,0],
+          [`2026-10-24`,`15:03`,`J1 神戸 0-0 町田`,`J1 第12節`,`ノエビアスタジアム神戸`,0],
+          [`2026-10-29`,`21:15`,`ACL2 上海申花 0-1 町田`,`ACL2 GS 第3節`,`上海スタジアム`,0],
+          [`2026-11-01`,`16:03`,`J1 町田 0-0 G大阪`,`J1 第13節`,`町田GIONスタジアム`,0],
+          [`2026-11-05`,`19:00`,`ACL2 町田 2-1 上海申花`,`ACL2 GS 第4節`,`町田GIONスタジアム`,0],
+          [`2026-11-08`,`14:03`,`J1 町田 0-0 広島`,`J1 第14節`,`町田GIONスタジアム`,0],
+          [`2026-11-11`,`19:03`,`JC 神戸 0-1 町田`,`Jリーグカップ 準々決勝 第1節`,`ノエビアスタジアム神戸`,0],
+          [`2026-11-15`,`14:03`,`JC 町田 1-1 神戸`,`Jリーグカップ 準々決勝 第2節`,`町田GIONスタジアム`,0],
+          [`2026-11-21`,`14:03`,`J1 町田 0-0 長崎`,`J1 第15節`,`町田GIONスタジアム`,0],
+          [`2026-11-26`,`21:15`,`ACL2 PRKスヴァイリエン 2-0 町田`,`ACL2 GS 第5節`,`モロドクテコナショナルスタジアム`,0],
+          [`2026-11-29`,`16:03`,`J1 町田 4-1 東京V`,`J1 第17節`,`町田GIONスタジアム`,0],
+          [`2026-12-03`,`19:00`,`ACL2 町田 2-1 タンピネス・ローバーズ`,`ACL2 GS 第6節`,`町田GIONスタジアム`,0],
+          [`2026-12-06`,`16:00`,`J1 町田-岡山`,`J1 第18節`,`町田GIONスタジアム`,0],
+          [`2026-12-09`,`18:30`,`天皇杯 町田-東京V`,`天皇杯 4回戦`,`町田GIONスタジアム`,0],
+          [`2026-12-12`,`14:00`,`J1 C大阪-町田`,`J1 第19節`,`YANMAR HANASAKA STADIUM`,0],
+          [`2026-12-16`,`19:00`,`J1 鹿島-町田`,`J1 第16節`,`メルカリスタジアム`,0],
+          [`2026-12-19`,`16:00`,`J1 G大阪-町田`,`J1 第20節`,`パナソニックスタジアム吹田`,0],
+          [`2027-02-13`,`終日`,`J1 町田-千葉`,`J1 第21節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-02-20`,`終日`,`J1 横浜FM-町田`,`J1 第22節(時刻未定)`,`日産スタジアム`,0],
+          [`2027-02-27`,`13:55`,`J1 川崎-町田`,`J1 第23節`,`MUFGスタジアム`,0],
+          [`2027-03-06`,`終日`,`J1 町田-清水`,`J1 第24節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-03-10`,`終日`,`J1 町田-鹿島`,`J1 第25節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-03-13`,`終日`,`J1 町田-名古屋`,`J1 第26節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-03-20`,`終日`,`J1 町田-水戸`,`J1 第27節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-03-24`,`19:30`,`JC 浦和-町田`,`Jリーグカップ 準決勝 第1節`,`埼玉スタジアム2002`,0],
+          [`2027-03-28`,`14:00`,`JC 町田-浦和`,`Jリーグカップ 準決勝 第2節`,`町田GIONスタジアム`,0],
+          [`2027-04-03`,`終日`,`J1 東京V-町田`,`J1 第28節(時刻未定)`,`味の素スタジアム`,0],
+          [`2027-04-10`,`終日`,`J1 町田-神戸`,`J1 第29節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-04-17`,`終日`,`J1 福岡-町田`,`J1 第30節(時刻未定)`,`ベスト電器スタジアム`,0],
+          [`2027-04-24`,`終日`,`J1 広島-町田`,`J1 第31節(時刻未定)`,`エディオンピースウイング広島`,0],
+          [`2027-04-29`,`終日`,`J1 浦和-町田`,`J1 第32節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-05-03`,`終日`,`J1 町田-京都`,`J1 第33節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-05-09`,`終日`,`J1 柏-町田`,`J1 第34節(時刻未定)`,`三協フロンテア柏スタジアム`,0],
+          [`2027-05-15`,`終日`,`J1 町田-FC東京`,`J1 第35節(時刻未定)`,`-`,0],
+          [`2027-05-22`,`終日`,`J1 岡山-町田`,`J1 第36節(時刻未定)`,`JFE晴れの国スタジアム`,0],
+          [`2027-05-29`,`終日`,`J1 長崎-町田`,`J1 第37節(時刻未定)`,`PEACE STADIUM Connected by SoftBank`,0],
+          [`2027-06-06`,`終日`,`J1 町田-C大阪`,`J1 第38節(時刻未定)`,`町田GIONスタジアム`,0]
+        ]
+      },
+      {
+        id: 'urawa', name: '浦和レッズ', short: '浦和', region: 'JP', league: 'J1', color: 'var(--data-4)',
+        matches: [
+          [`2026-08-01`,`18:00`,`PSM 浦和 2-2 大宮`,`プレシーズンマッチ`,`埼玉スタジアム2002`,1],
+          [`2026-08-07`,`19:33`,`J1 G大阪 4-3 浦和`,`J1 第1節`,`パナソニックスタジアム吹田`,0],
+          [`2026-08-15`,`19:03`,`J1 浦和 1-4 広島`,`J1 第2節`,`埼玉スタジアム2002`,0],
+          [`2026-08-16`,`15:00`,`TM 浦和 3-3 甲府`,`練習試合`,`さいたま市大原サッカー場`,1],
+          [`2026-08-23`,`19:35`,`J1 町田 3-1 浦和`,`J1 第3節`,`MUFGスタジアム`,0],
+          [`2026-08-26`,`19:00`,`天皇杯 浦和 3-0 山梨学院大学`,`天皇杯 2回戦`,`浦和駒場スタジアム`,0],
+          [`2026-08-29`,`19:03`,`J1 浦和 3-2 横浜FM`,`J1 第4節`,`埼玉スタジアム2002`,0],
+          [`2026-09-02`,`19:03`,`J1 福岡 2-3 浦和`,`J1 第5節`,`ベスト電器スタジアム`,0],
+          [`2026-09-06`,`18:03`,`J1 鹿島 0-1 浦和`,`J1 第6節`,`メルカリスタジアム`,0],
+          [`2026-09-13`,`18:33`,`J1 浦和 1-2 岡山`,`J1 第7節`,`埼玉スタジアム2002`,0],
+          [`2026-09-19`,`18:33`,`J1 浦和 3-1 東京V`,`J1 第8節`,`埼玉スタジアム2002`,0],
+          [`2026-09-29`,`19:03`,`JC 富山 2-3 浦和`,`Jリーグカップ 1stR 第2節`,`富山県総合運動公園陸上競技場`,0],
+          [`2026-10-07`,`18:00`,`天皇杯 浦和 3-2 大宮`,`天皇杯 3回戦`,`NACK5スタジアム大宮`,0],
+          [`2026-10-10`,`15:03`,`J1 FC東京 3-0 浦和`,`J1 第9節`,`味の素スタジアム`,0],
+          [`2026-10-14`,`18:33`,`JC 横浜FC 0-4 浦和`,`Jリーグカップ 1stR 第3節`,`ニッパツ三ツ沢球技場`,0],
+          [`2026-10-17`,`16:03`,`J1 水戸 0-1 浦和`,`J1 第10節`,`水戸信用金庫スタジアム`,0],
+          [`2026-10-21`,`19:33`,`J1 浦和 3-2 千葉`,`J1 第11節`,`埼玉スタジアム2002`,0],
+          [`2026-10-25`,`15:03`,`J1 浦和 1-0 長崎`,`J1 第12節`,`埼玉スタジアム2002`,0],
+          [`2026-10-28`,`19:03`,`JC 名古屋 1-2 浦和`,`Jリーグカップ 1stR 第4節`,`豊田スタジアム`,0],
+          [`2026-10-31`,`16:03`,`J1 柏 4-0 浦和`,`J1 第13節`,`三協フロンテア柏スタジアム`,0],
+          [`2026-11-08`,`14:03`,`J1 神戸 2-2 浦和`,`J1 第14節`,`MUFGスタジアム`,0],
+          [`2026-11-11`,`19:33`,`JC 浦和 2-0 C大阪`,`Jリーグカップ 準々決勝 第1節`,`埼玉スタジアム2002`,0],
+          [`2026-11-15`,`15:03`,`JC C大阪 1-1 浦和`,`Jリーグカップ 準々決勝 第2節`,`YANMAR HANASAKA STADIUM`,0],
+          [`2026-11-21`,`14:03`,`J1 京都 2-1 浦和`,`J1 第15節`,`サンガスタジアム by KYOCERA`,0],
+          [`2026-11-25`,`19:33`,`J1 浦和 2-2 C大阪`,`J1 第16節`,`埼玉スタジアム2002`,0],
+          [`2026-11-28`,`14:03`,`J1 清水 1-0 浦和`,`J1 第17節`,`IAIスタジアム日本平`,0],
+          [`2026-12-05`,`14:03`,`J1 浦和 0-0 名古屋`,`J1 第18節`,`埼玉スタジアム2002`,0],
+          [`2026-12-09`,`18:00`,`天皇杯 G大阪-浦和`,`天皇杯 4回戦`,`パナソニックスタジアム吹田`,0],
+          [`2026-12-13`,`15:00`,`J1 浦和-川崎`,`J1 第19節`,`埼玉スタジアム2002`,0],
+          [`2026-12-19`,`14:30`,`J1 長崎-浦和`,`J1 第20節`,`PEACE STADIUM Connected by SoftBank`,0],
+          [`2027-02-14`,`14:00`,`J1 東京V-浦和`,`J1 第21節`,`MUFGスタジアム`,0],
+          [`2027-02-20`,`終日`,`J1 浦和-鹿島`,`J1 第22節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-02-27`,`終日`,`J1 名古屋-浦和`,`J1 第23節(時刻未定)`,`-`,0],
+          [`2027-03-06`,`終日`,`J1 川崎-浦和`,`J1 第24節(時刻未定)`,`Uvanceとどろきスタジアム by Fujitsu`,0],
+          [`2027-03-10`,`終日`,`J1 浦和-FC東京`,`J1 第25節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-03-14`,`14:00`,`J1 千葉-浦和`,`J1 第26節`,`MUFGスタジアム`,0],
+          [`2027-03-20`,`終日`,`J1 横浜FM-浦和`,`J1 第27節(時刻未定)`,`日産スタジアム`,0],
+          [`2027-03-24`,`19:30`,`JC 浦和-町田`,`Jリーグカップ 準決勝 第1節`,`埼玉スタジアム2002`,0],
+          [`2027-03-28`,`14:00`,`JC 町田-浦和`,`Jリーグカップ 準決勝 第2節`,`町田GIONスタジアム`,0],
+          [`2027-04-03`,`終日`,`J1 浦和-清水`,`J1 第28節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-04-10`,`終日`,`J1 浦和-柏`,`J1 第29節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-04-17`,`終日`,`J1 岡山-浦和`,`J1 第30節(時刻未定)`,`JFE晴れの国スタジアム`,0],
+          [`2027-04-24`,`終日`,`J1 浦和-水戸`,`J1 第31節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-04-29`,`終日`,`J1 浦和-町田`,`J1 第32節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-05-03`,`終日`,`J1 広島-浦和`,`J1 第33節(時刻未定)`,`エディオンピースウイング広島`,0],
+          [`2027-05-09`,`終日`,`J1 浦和-神戸`,`J1 第34節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-05-15`,`終日`,`J1 浦和-福岡`,`J1 第35節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-05-22`,`終日`,`J1 浦和-京都`,`J1 第36節(時刻未定)`,`埼玉スタジアム2002`,0],
+          [`2027-05-29`,`終日`,`J1 C大阪-浦和`,`J1 第37節(時刻未定)`,`YANMAR HANASAKA STADIUM`,0],
+          [`2027-06-06`,`終日`,`J1 浦和-G大阪`,`J1 第38節(時刻未定)`,`埼玉スタジアム2002`,0]
+        ]
+      },
+      {
+        id: 'chiba', name: 'ジェフユナイテッド千葉', short: '千葉', region: 'JP', league: 'J1', color: 'var(--data-5)',
+        matches: [
+          [`2026-08-01`,`19:00`,`ちばぎんカップ 千葉 0-0 (PK 4-5) 柏`,`ちばぎんカップ`,`フクダ電子アリーナ`,1],
+          [`2026-08-08`,`19:19`,`J1 広島 3-0 千葉`,`J1 第1節`,`エディオンピースウイング広島`,0],
+          [`2026-08-15`,`19:04`,`J1 千葉 0-4 町田`,`J1 第2節`,`フクダ電子アリーナ`,0],
+          [`2026-08-21`,`19:34`,`J1 FC東京 2-0 千葉`,`J1 第3節`,`MUFGスタジアム`,0],
+          [`2026-08-26`,`19:00`,`天皇杯 千葉 1-1 (PK 8-7) 沼津`,`天皇杯 2回戦`,`フクダ電子アリーナ`,0],
+          [`2026-08-29`,`19:03`,`J1 川崎 4-2 千葉`,`J1 第4節`,`Uvanceとどろきスタジアム by Fujitsu`,0],
+          [`2026-09-02`,`19:03`,`J1 千葉 1-2 岡山`,`J1 第5節`,`フクダ電子アリーナ`,0],
+          [`2026-09-06`,`18:03`,`J1 千葉 2-0 G大阪`,`J1 第6節`,`フクダ電子アリーナ`,0],
+          [`2026-09-09`,`19:03`,`JC 讃岐 0-2 千葉`,`Jリーグカップ 1stR 第1節`,`四国化成MEGLIO スタジアム`,0],
+          [`2026-09-13`,`18:04`,`J1 東京V 1-1 千葉`,`J1 第7節`,`味の素スタジアム`,0],
+          [`2026-09-19`,`18:33`,`J1 清水 2-1 千葉`,`J1 第8節`,`IAIスタジアム日本平`,0],
+          [`2026-09-29`,`19:03`,`JC 磐田 4-2 千葉`,`Jリーグカップ 1stR 第2節`,`ヤマハスタジアム`,0],
+          [`2026-10-07`,`19:00`,`天皇杯 岡山 1-0 千葉`,`天皇杯 3回戦`,`フクダ電子アリーナ`,0],
+          [`2026-10-11`,`14:04`,`J1 千葉 1-1 長崎`,`J1 第9節`,`フクダ電子アリーナ`,0],
+          [`2026-10-17`,`14:03`,`J1 千葉 0-0 横浜FM`,`J1 第10節`,`フクダ電子アリーナ`,0],
+          [`2026-10-21`,`19:33`,`J1 浦和 3-2 千葉`,`J1 第11節`,`埼玉スタジアム2002`,0],
+          [`2026-10-25`,`15:03`,`J1 C大阪 2-2 千葉`,`J1 第12節`,`YANMAR HANASAKA STADIUM`,0],
+          [`2026-11-01`,`14:03`,`J1 千葉 3-0 福岡`,`J1 第13節`,`フクダ電子アリーナ`,0],
+          [`2026-11-08`,`17:03`,`J1 千葉 1-0 水戸`,`J1 第14節`,`フクダ電子アリーナ`,0],
+          [`2026-11-20`,`19:03`,`J1 柏 0-1 千葉`,`J1 第15節`,`三協フロンテア柏スタジアム`,0],
+          [`2026-11-25`,`19:03`,`J1 千葉 1-2 名古屋`,`J1 第16節`,`フクダ電子アリーナ`,0],
+          [`2026-11-28`,`15:03`,`J1 神戸 3-1 千葉`,`J1 第17節`,`ノエビアスタジアム神戸`,0],
+          [`2026-12-05`,`13:03`,`J1 千葉 3-2 鹿島`,`J1 第18節`,`フクダ電子アリーナ`,0],
+          [`2026-12-06`,`10:30`,`TM 千葉-桐蔭横浜大学`,`練習試合`,`-`,1],
+          [`2026-12-13`,`14:00`,`J1 京都-千葉`,`J1 第19節`,`サンガスタジアム by KYOCERA`,0],
+          [`2026-12-19`,`13:00`,`J1 千葉-C大阪`,`J1 第20節`,`フクダ電子アリーナ`,0],
+          [`2027-02-13`,`終日`,`J1 町田-千葉`,`J1 第21節(時刻未定)`,`町田GIONスタジアム`,0],
+          [`2027-02-20`,`終日`,`J1 千葉-川崎`,`J1 第22節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-02-27`,`終日`,`J1 千葉-FC東京`,`J1 第23節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-03-06`,`終日`,`J1 鹿島-千葉`,`J1 第24節(時刻未定)`,`メルカリスタジアム`,0],
+          [`2027-03-10`,`終日`,`J1 千葉-東京V`,`J1 第25節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-03-14`,`14:00`,`J1 千葉-浦和`,`J1 第26節`,`MUFGスタジアム`,0],
+          [`2027-03-20`,`終日`,`J1 福岡-千葉`,`J1 第27節(時刻未定)`,`ベスト電器スタジアム`,0],
+          [`2027-04-03`,`終日`,`J1 水戸-千葉`,`J1 第28節(時刻未定)`,`水戸信用金庫スタジアム`,0],
+          [`2027-04-10`,`終日`,`J1 千葉-京都`,`J1 第29節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-04-17`,`終日`,`J1 G大阪-千葉`,`J1 第30節(時刻未定)`,`パナソニックスタジアム吹田`,0],
+          [`2027-04-24`,`終日`,`J1 長崎-千葉`,`J1 第31節(時刻未定)`,`PEACE STADIUM Connected by SoftBank`,0],
+          [`2027-04-29`,`終日`,`J1 千葉-広島`,`J1 第32節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-05-03`,`終日`,`J1 名古屋-千葉`,`J1 第33節(時刻未定)`,`-`,0],
+          [`2027-05-09`,`終日`,`J1 千葉-清水`,`J1 第34節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-05-15`,`終日`,`J1 岡山-千葉`,`J1 第35節(時刻未定)`,`JFE晴れの国スタジアム`,0],
+          [`2027-05-22`,`終日`,`J1 千葉-神戸`,`J1 第36節(時刻未定)`,`フクダ電子アリーナ`,0],
+          [`2027-05-29`,`終日`,`J1 横浜FM-千葉`,`J1 第37節(時刻未定)`,`日産スタジアム`,0],
+          [`2027-06-06`,`終日`,`J1 千葉-柏`,`J1 第38節(時刻未定)`,`フクダ電子アリーナ`,0]
+        ]
+      },
+      {
+        id: 'iwata', name: 'ジュビロ磐田', short: '磐田', region: 'JP', league: 'J2', color: 'var(--data-8)',
+        matches: [
+          [`2026-08-08`,`19:03`,`J2 磐田 1-1 秋田`,`J2 第1節`,`ヤマハスタジアム`,0],
+          [`2026-08-09`,`終日`,`TM 磐田 2-1 非公表`,`練習試合(時刻未定)`,`大久保`,1],
+          [`2026-08-16`,`18:03`,`J2 横浜FC 3-1 磐田`,`J2 第2節`,`MUFGスタジアム`,0],
+          [`2026-08-22`,`19:03`,`J2 磐田 2-1 徳島`,`J2 第3節`,`ヤマハスタジアム`,0],
+          [`2026-08-26`,`19:00`,`天皇杯 磐田 0-1 宮崎`,`天皇杯 2回戦`,`ヤマハスタジアム`,0],
+          [`2026-08-29`,`18:03`,`J2 栃木C 1-3 磐田`,`J2 第4節`,`CITY FOOTBALL STATION`,0],
+          [`2026-09-02`,`18:33`,`JC 相模原 0-3 磐田`,`Jリーグカップ 1stR 第1節`,`相模原ギオンスタジアム`,0],
+          [`2026-09-06`,`19:03`,`J2 磐田 0-1 富山`,`J2 第5節`,`ヤマハスタジアム`,0],
+          [`2026-09-12`,`19:05`,`J2 甲府 0-1 磐田`,`J2 第6節`,`JIT リサイクルインク スタジアム`,0],
+          [`2026-09-19`,`19:03`,`J2 新潟 2-1 磐田`,`J2 第7節`,`デンカビッグスワンスタジアム`,0],
+          [`2026-09-26`,`17:03`,`J2 磐田 1-2 八戸`,`J2 第8節`,`ヤマハスタジアム`,0],
+          [`2026-09-29`,`19:03`,`JC 磐田 4-2 千葉`,`Jリーグカップ 1stR 第2節`,`ヤマハスタジアム`,0],
+          [`2026-10-04`,`15:03`,`J2 仙台 2-1 磐田`,`J2 第9節`,`ユアテックスタジアム仙台`,0],
+          [`2026-10-10`,`18:03`,`J2 磐田 1-0 札幌`,`J2 第10節`,`ヤマハスタジアム`,0],
+          [`2026-10-14`,`19:03`,`JC 磐田 0-4 川崎`,`Jリーグカップ 1stR 第3節`,`ヤマハスタジアム`,0],
+          [`2026-10-17`,`19:03`,`J2 宮崎 1-1 磐田`,`J2 第11節`,`いちご宮崎新富サッカー場`,0],
+          [`2026-10-21`,`19:03`,`J2 磐田 0-0 大分`,`J2 第12節`,`ヤマハスタジアム`,0],
+          [`2026-10-25`,`15:03`,`J2 いわき 1-1 磐田`,`J2 第13節`,`ハワイアンズスタジアムいわき`,0],
+          [`2026-10-31`,`14:03`,`J2 磐田 2-0 鳥栖`,`J2 第14節`,`ヤマハスタジアム`,0],
+          [`2026-11-03`,`14:03`,`J2 藤枝 1-2 磐田`,`J2 第15節`,`藤枝総合運動公園サッカー場`,0],
+          [`2026-11-08`,`14:03`,`J2 磐田 1-1 湘南`,`J2 第16節`,`ヤマハスタジアム`,0],
+          [`2026-11-15`,`14:03`,`J2 今治 0-2 磐田`,`J2 第17節`,`アシックス里山スタジアム`,0],
+          [`2026-11-21`,`14:03`,`J2 磐田 2-0 大宮`,`J2 第18節`,`ヤマハスタジアム`,0],
+          [`2026-11-25`,`19:04`,`J2 山形 1-0 磐田`,`J2 第19節`,`NDソフトスタジアム山形`,0],
+          [`2026-11-29`,`14:03`,`J2 磐田 1-0 栃木C`,`J2 第20節`,`ヤマハスタジアム`,0],
+          [`2026-12-05`,`14:03`,`J2 徳島 1-1 磐田`,`J2 第21節`,`鳴門・大塚スポーツパークポカリスエットスタジアム`,0],
+          [`2026-12-13`,`14:00`,`J2 磐田-新潟`,`J2 第22節`,`ヤマハスタジアム`,0],
+          [`2027-02-20`,`終日`,`J2 磐田-甲府`,`J2 第23節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-02-27`,`終日`,`J2 大宮-磐田`,`J2 第24節(時刻未定)`,`NACK5スタジアム大宮`,0],
+          [`2027-03-06`,`終日`,`J2 磐田-藤枝`,`J2 第25節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-03-13`,`終日`,`J2 大分-磐田`,`J2 第26節(時刻未定)`,`クラサスドーム大分`,0],
+          [`2027-03-17`,`終日`,`J2 秋田-磐田`,`J2 第27節(時刻未定)`,`ソユースタジアム`,0],
+          [`2027-03-20`,`終日`,`J2 磐田-宮崎`,`J2 第28節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-03-27`,`終日`,`J2 鳥栖-磐田`,`J2 第29節(時刻未定)`,`駅前不動産スタジアム`,0],
+          [`2027-04-03`,`終日`,`J2 磐田-横浜FC`,`J2 第30節(時刻未定)`,`エコパスタジアム`,0],
+          [`2027-04-10`,`終日`,`J2 磐田-今治`,`J2 第31節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-04-17`,`終日`,`J2 富山-磐田`,`J2 第32節(時刻未定)`,`富山県総合運動公園陸上競技場`,0],
+          [`2027-04-24`,`終日`,`J2 磐田-いわき`,`J2 第33節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-04-29`,`終日`,`J2 磐田-仙台`,`J2 第34節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-05-03`,`終日`,`J2 八戸-磐田`,`J2 第35節(時刻未定)`,`-`,0],
+          [`2027-05-09`,`終日`,`J2 札幌-磐田`,`J2 第36節(時刻未定)`,`大和ハウス プレミストドーム`,0],
+          [`2027-05-15`,`終日`,`J2 磐田-山形`,`J2 第37節(時刻未定)`,`ヤマハスタジアム`,0],
+          [`2027-05-23`,`終日`,`J2 湘南-磐田`,`J2 第38節(時刻未定)`,`レモンガススタジアム平塚`,0]
+        ]
+      },
+      {
+        id: 'real', name: 'Real Madrid', short: 'R.Madrid', region: 'EU', league: 'LaLiga', color: 'var(--data-2)',
+        matches: [
+          [`2026-07-29`,`01:00`,`Real Madrid - Leganés (4-1)`,`Club Friendlies`,`-`,1],
+          [`2026-08-02`,`01:00`,`Real Madrid - Fiorentina (2-2)`,`Club Friendlies`,`Sportpark Klagenfurt`,1],
+          [`2026-08-09`,`02:00`,`Ferencváros - Real Madrid (1-2)`,`Club Friendlies`,`Groupama Aréna`,1],
+          [`2026-08-13`,`04:00`,`Deportivo A Coruña - Real Madrid (0-1)`,`Club Friendlies`,`Estadio Abanca-Riazor`,1],
+          [`2026-08-17`,`00:00`,`Schalke 04 - Real Madrid (0-3)`,`Club Friendlies`,`VELTINS-Arena`,1],
+          [`2026-08-23`,`04:30`,`Espanyol - Real Madrid (1-2)`,`LaLiga`,`RCDE Stadium`,0],
+          [`2026-08-27`,`04:00`,`Real Madrid - Real Sociedad (4-1)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-08-31`,`00:00`,`Real Madrid - Málaga (4-0)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-09-05`,`04:00`,`Real Betis - Real Madrid (1-0)`,`LaLiga`,`Estadio La Cartuja de Sevilla`,0],
+          [`2026-09-09`,`04:00`,`Real Madrid - Inter (2-1)`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2026-09-13`,`04:00`,`Real Madrid - Rayo Vallecano (4-1)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-09-16`,`04:30`,`Elche - Real Madrid (2-3)`,`LaLiga`,`Estadio Manuel Martínez Valero`,0],
+          [`2026-09-20`,`23:15`,`Atlético Madrid - Real Madrid (2-1)`,`LaLiga`,`Riyadh Air Metropolitano`,0],
+          [`2026-10-11`,`04:00`,`Real Madrid - Villarreal (1-0)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-10-15`,`04:00`,`Roma - Real Madrid (3-4)`,`Champions League`,`Stadio Olimpico`,0],
+          [`2026-10-19`,`04:00`,`Real Madrid - Sevilla (4-1)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-10-22`,`04:00`,`Real Madrid - RB Leipzig (4-1)`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2026-10-26`,`05:00`,`Barcelona - Real Madrid (1-2)`,`LaLiga`,`Spotify Camp Nou`,0],
+          [`2026-11-02`,`00:15`,`Racing Santander - Real Madrid (0-3)`,`LaLiga`,`Campos de Sport de El Sardinero`,0],
+          [`2026-11-05`,`02:45`,`AEK Athens - Real Madrid (2-3)`,`Champions League`,`ALLWYN Arena`,0],
+          [`2026-11-08`,`05:00`,`Valencia - Real Madrid (0-3)`,`LaLiga`,`Estadio de Mestalla`,0],
+          [`2026-11-22`,`05:00`,`Real Madrid - Celta Vigo (2-1)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-11-25`,`05:00`,`Real Madrid - PSV Eindhoven (5-1)`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2026-11-29`,`05:00`,`Real Madrid - Deportivo Alavés (1-2)`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-12-03`,`03:00`,`Real Sociedad - Real Madrid (0-4)`,`LaLiga`,`Estadio Municipal de Anoeta`,0],
+          [`2026-12-07`,`00:15`,`Athletic Club - Real Madrid (1-1)`,`LaLiga`,`Estadio de San Mamés`,0],
+          [`2026-12-10`,`05:00`,`Arsenal - Real Madrid`,`Champions League`,`Emirates Stadium`,0],
+          [`2026-12-14`,`05:00`,`Real Madrid - Osasuna`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2026-12-18`,`05:00`,`Real Ávila - Real Madrid`,`Copa del Rey`,`Estadio Municipal Adolfo Suárez`,0],
+          [`2026-12-21`,`05:00`,`Deportivo A Coruña - Real Madrid`,`LaLiga`,`Estadio Abanca-Riazor`,0],
+          [`2027-01-03`,`23:00`,`Real Madrid - Getafe`,`LaLiga`,`Estadio Bernabéu`,0],
+          [`2027-01-10`,`23:00`,`Real Madrid - Levante`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-01-17`,`23:00`,`Málaga - Real Madrid`,`LaLiga`,`Estadio La Rosaleda`,0],
+          [`2027-01-20`,`05:00`,`Real Madrid - LASK`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2027-01-24`,`23:00`,`Real Madrid - Real Betis`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-01-28`,`05:00`,`Shakhtar Donetsk - Real Madrid`,`Champions League`,`Stamford Bridge`,0],
+          [`2027-01-31`,`23:00`,`Rayo Vallecano - Real Madrid`,`LaLiga`,`Campo de Futbol de Vallecas`,0],
+          [`2027-02-04`,`04:00`,`Real Sociedad - Real Madrid`,`Super Cup`,`Tüpraş Stadyumu`,0],
+          [`2027-02-14`,`23:00`,`Real Madrid - Athletic Club`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-02-21`,`23:00`,`Sevilla - Real Madrid`,`LaLiga`,`Estadio R. Sanchez Pizjuan`,0],
+          [`2027-02-28`,`23:00`,`Real Madrid - Valencia`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-03-07`,`23:00`,`Villarreal - Real Madrid`,`LaLiga`,`Estadio de la Ceramica`,0],
+          [`2027-03-14`,`23:00`,`Real Madrid - Espanyol`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-03-21`,`23:00`,`Celta Vigo - Real Madrid`,`LaLiga`,`Abanca Balaidos`,0],
+          [`2027-04-04`,`22:00`,`Real Madrid - Atlético Madrid`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-04-11`,`22:00`,`Osasuna - Real Madrid`,`LaLiga`,`Estadio El Sadar`,0],
+          [`2027-04-18`,`22:00`,`Getafe - Real Madrid`,`LaLiga`,`Coliseum`,0],
+          [`2027-04-21`,`22:00`,`Real Madrid - Elche`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-05-02`,`22:00`,`Levante - Real Madrid`,`LaLiga`,`Estadio Ciudad de Valencia`,0],
+          [`2027-05-09`,`22:00`,`Real Madrid - Barcelona`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-05-16`,`22:00`,`Real Madrid - Racing Santander`,`LaLiga`,`Estadio Bernabeu`,0],
+          [`2027-05-23`,`22:00`,`Deportivo Alavés - Real Madrid`,`LaLiga`,`Estadio Mendizorroza`,0],
+          [`2027-05-30`,`22:00`,`Real Madrid - Deportivo A Coruña`,`LaLiga`,`Estadio Bernabeu`,0]
+        ]
+      },
+      {
+        id: 'psg', name: 'Paris Saint-Germain', short: 'PSG', region: 'EU', league: 'Ligue 1', color: 'var(--data-3)',
+        matches: [
+          [`2026-08-06`,`04:00`,`Mallorca - Paris Saint-Germain (3-0)`,`Club Friendlies`,`Estadi Mallorca Son Moix`,1],
+          [`2026-08-09`,`00:00`,`Manchester United - Paris Saint-Germain (1-1)`,`Club Friendlies`,`-`,1],
+          [`2026-08-13`,`04:00`,`Paris Saint-Germain - Aston Villa (2-1)`,`UEFA Super Cup`,`Red Bull Arena`,0],
+          [`2026-08-17`,`03:45`,`Lens - Paris Saint-Germain (1-0)`,`Super Cup`,`Stade Bollaert-Delelis`,0],
+          [`2026-08-24`,`03:45`,`Rennes - Paris Saint-Germain (2-2)`,`Ligue 1`,`Roazhon Park`,0],
+          [`2026-08-29`,`03:45`,`Lille - Paris Saint-Germain (2-2)`,`Ligue 1`,`Decathlon Arena - Stade Pierre-Mauroy`,0],
+          [`2026-09-05`,`04:05`,`Paris Saint-Germain - Monaco (1-2)`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-09-10`,`04:00`,`Paris Saint-Germain - Slovan Bratislava (6-1)`,`Champions League`,`Parc des Princes`,0],
+          [`2026-09-14`,`03:45`,`Brest - Paris Saint-Germain (0-1)`,`Ligue 1`,`Stade Francis-Le Blé`,0],
+          [`2026-09-21`,`03:45`,`Marseille - Paris Saint-Germain (1-2)`,`Ligue 1`,`CEPAC Vélodrome`,0],
+          [`2026-10-11`,`03:45`,`Paris Saint-Germain - Le Mans (3-1)`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-10-15`,`04:00`,`Manchester City - Paris Saint-Germain (2-4)`,`Champions League`,`Etihad Stadium`,0],
+          [`2026-10-18`,`00:15`,`Strasbourg - Paris Saint-Germain (1-3)`,`Ligue 1`,`Stade de la Meinau`,0],
+          [`2026-10-21`,`04:00`,`Paris Saint-Germain - Barcelona (4-2)`,`Champions League`,`Parc des Princes`,0],
+          [`2026-10-27`,`04:30`,`Paris Saint-Germain - Lyon (2-0)`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-10-31`,`03:00`,`Le Havre - Paris Saint-Germain (1-5)`,`Ligue 1`,`Stade CMA CGM Océane`,0],
+          [`2026-11-04`,`05:00`,`Villarreal - Paris Saint-Germain (0-6)`,`Champions League`,`Estadio de la Cerámica`,0],
+          [`2026-11-08`,`05:05`,`Paris Saint-Germain - Troyes (1-0)`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-11-22`,`01:15`,`Nice - Paris Saint-Germain (2-3)`,`Ligue 1`,`Allianz Riviera`,0],
+          [`2026-11-26`,`05:00`,`Paris Saint-Germain - Roma (2-2)`,`Champions League`,`Parc des Princes`,0],
+          [`2026-11-29`,`04:45`,`Paris Saint-Germain - Lorient (2-0)`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-12-05`,`04:45`,`Toulouse - Paris Saint-Germain (0-2)`,`Ligue 1`,`Stadium de Toulouse`,0],
+          [`2026-12-09`,`05:00`,`Aston Villa - Paris Saint-Germain`,`Champions League`,`Villa Park`,0],
+          [`2026-12-13`,`01:15`,`Paris Saint-Germain - Paris FC`,`Ligue 1`,`Parc des Princes`,0],
+          [`2026-12-20`,`05:00`,`Saint Pierre Milizac - Paris Saint-Germain`,`Coupe de France`,`Stade Francis-Le Blé`,0],
+          [`2027-01-04`,`04:45`,`Lens - Paris Saint-Germain`,`Ligue 1`,`Stade Bollaert-Delelis`,0],
+          [`2027-01-17`,`01:15`,`Angers - Paris Saint-Germain`,`Ligue 1`,`Stade Raymond Kopa`,0],
+          [`2027-01-21`,`05:00`,`Como - Paris Saint-Germain`,`Champions League`,`Stadio Giuseppe Sinigaglia`,0],
+          [`2027-01-24`,`04:45`,`Paris Saint-Germain - Auxerre`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-01-28`,`05:00`,`Paris Saint-Germain - Galatasaray`,`Champions League`,`Parc des Princes`,0],
+          [`2027-01-31`,`01:15`,`Monaco - Paris Saint-Germain`,`Ligue 1`,`Stade Louis-II`,0],
+          [`2027-02-08`,`04:45`,`Paris Saint-Germain - Marseille`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-02-13`,`09:00`,`Le Mans - Paris Saint-Germain`,`Ligue 1`,`Stade Marie-Marvingt`,0],
+          [`2027-02-20`,`09:00`,`Paris Saint-Germain - Brest`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-03-01`,`04:45`,`Paris Saint-Germain - Lens`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-03-06`,`09:00`,`Paris Saint-Germain - Rennes`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-03-13`,`09:00`,`Auxerre - Paris Saint-Germain`,`Ligue 1`,`Stade de l'Abbé Deschamps`,0],
+          [`2027-03-20`,`09:00`,`Paris Saint-Germain - Strasbourg`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-04-03`,`09:00`,`Paris FC - Paris Saint-Germain`,`Ligue 1`,`Stade Jean Bouin`,0],
+          [`2027-04-10`,`09:00`,`Paris Saint-Germain - Le Havre`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-04-17`,`09:00`,`Paris Saint-Germain - Lille`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-04-24`,`09:00`,`Lorient - Paris Saint-Germain`,`Ligue 1`,`Stade du Moustoir`,0],
+          [`2027-05-01`,`09:00`,`Paris Saint-Germain - Angers`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-05-10`,`03:45`,`Lyon - Paris Saint-Germain`,`Ligue 1`,`Groupama Stadium`,0],
+          [`2027-05-16`,`09:00`,`Paris Saint-Germain - Nice`,`Ligue 1`,`Parc des Princes`,0],
+          [`2027-05-22`,`09:00`,`Troyes - Paris Saint-Germain`,`Ligue 1`,`Stade de l'Aube`,0],
+          [`2027-05-29`,`09:00`,`Paris Saint-Germain - Toulouse`,`Ligue 1`,`Parc des Princes`,0]
+        ]
+      },
+      {
+        id: 'mancity', name: 'Manchester City', short: 'Man City', region: 'EU', league: 'Premier', color: 'var(--data-11)',
+        matches: [
+          [`2026-08-01`,`20:30`,`Manchester City - Inter (2-4)`,`Club Friendlies`,`Kai Tak Sports Park`,1],
+          [`2026-08-05`,`20:00`,`K-League All Stars - Manchester City (1-3)`,`Club Friendlies`,`-`,1],
+          [`2026-08-09`,`20:00`,`Manchester City - Atlético Madrid (3-1)`,`Club Friendlies`,`Seoul World Cup Stadium`,1],
+          [`2026-08-16`,`23:00`,`Arsenal - Manchester City (3-0)`,`Community Shield`,`Principality Stadium`,0],
+          [`2026-08-23`,`22:00`,`Manchester City - AFC Bournemouth (2-1)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-08-29`,`04:00`,`Crystal Palace - Manchester City (1-4)`,`Premier League`,`Selhurst Park`,0],
+          [`2026-09-05`,`23:00`,`Manchester City - Coventry City (1-0)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-09-09`,`04:00`,`FC Porto - Manchester City (0-2)`,`Champions League`,`Estádio Do Dragão`,0],
+          [`2026-09-14`,`00:30`,`Manchester United - Manchester City (0-1)`,`Premier League`,`Old Trafford`,0],
+          [`2026-09-18`,`03:30`,`Manchester City - Norwich City (5-0)`,`EFL Cup`,`Etihad Stadium`,0],
+          [`2026-09-20`,`22:00`,`Manchester City - Sunderland (5-3)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-10-12`,`00:30`,`Liverpool - Manchester City (0-3)`,`Premier League`,`Anfield`,0],
+          [`2026-10-15`,`04:00`,`Manchester City - Paris Saint-Germain (2-4)`,`Champions League`,`Etihad Stadium`,0],
+          [`2026-10-17`,`23:00`,`Manchester City - Ipswich Town (3-2)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-10-21`,`04:00`,`Manchester City - AEK Athens (5-1)`,`Champions League`,`Etihad Stadium`,0],
+          [`2026-10-24`,`20:30`,`Aston Villa - Manchester City (2-1)`,`Premier League`,`Villa Park`,0],
+          [`2026-10-29`,`04:30`,`Manchester City - Brighton & Hove Albion (6-5)`,`EFL Cup`,`Etihad Stadium`,0],
+          [`2026-11-01`,`00:00`,`Manchester City - Brighton & Hove Albion (0-1)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-11-05`,`05:00`,`RB Leipzig - Manchester City (2-3)`,`Champions League`,`Red Bull Arena`,0],
+          [`2026-11-08`,`02:30`,`Nottingham Forest - Manchester City (3-1)`,`Premier League`,`The City Ground`,0],
+          [`2026-11-21`,`21:30`,`Manchester City - Fulham (1-1)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-11-25`,`05:00`,`Manchester City - Napoli (2-2)`,`Champions League`,`Etihad Stadium`,0],
+          [`2026-11-30`,`01:30`,`Arsenal - Manchester City (2-2)`,`Premier League`,`Emirates Stadium`,0],
+          [`2026-12-03`,`04:30`,`Manchester City - Leeds United (2-0)`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-12-06`,`05:00`,`Brentford - Manchester City (1-1)`,`Premier League`,`Gtech Community Stadium`,0],
+          [`2026-12-09`,`05:00`,`Barcelona - Manchester City`,`Champions League`,`Spotify Camp Nou`,0],
+          [`2026-12-13`,`02:30`,`Manchester City - Chelsea`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-12-16`,`05:00`,`Manchester City - Bradford City`,`EFL Cup`,`Etihad Stadium`,0],
+          [`2026-12-20`,`00:00`,`Manchester City - Hull City`,`Premier League`,`Etihad Stadium`,0],
+          [`2026-12-27`,`05:00`,`Newcastle United - Manchester City`,`Premier League`,`St. James' Park`,0],
+          [`2026-12-30`,`05:15`,`Everton - Manchester City`,`Premier League`,`Hill Dickinson Stadium`,0],
+          [`2027-01-04`,`01:30`,`Manchester City - Tottenham Hotspur`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-01-07`,`05:15`,`Leeds United - Manchester City`,`Premier League`,`Elland Road`,0],
+          [`2027-01-17`,`00:00`,`Manchester City - Nottingham Forest`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-01-21`,`05:00`,`Lens - Manchester City`,`Champions League`,`Stade Bollaert-Delelis`,0],
+          [`2027-01-24`,`05:00`,`Brighton & Hove Albion - Manchester City`,`Premier League`,`American Express Stadium`,0],
+          [`2027-01-28`,`05:00`,`Manchester City - Sporting CP`,`Champions League`,`Etihad Stadium`,0],
+          [`2027-02-01`,`01:30`,`Manchester City - Arsenal`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-02-07`,`00:00`,`Fulham - Manchester City`,`Premier League`,`Craven Cottage`,0],
+          [`2027-02-11`,`05:00`,`Tottenham Hotspur - Manchester City`,`Premier League`,`Tottenham Hotspur Stadium`,0],
+          [`2027-02-21`,`00:00`,`Manchester City - Newcastle United`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-02-28`,`00:00`,`Hull City - Manchester City`,`Premier League`,`The MKM Stadium`,0],
+          [`2027-03-04`,`05:00`,`Manchester City - Everton`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-03-14`,`00:00`,`Coventry City - Manchester City`,`Premier League`,`Coventry Building Society Arena`,0],
+          [`2027-03-21`,`00:00`,`Manchester City - Manchester United`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-04-10`,`23:00`,`AFC Bournemouth - Manchester City`,`Premier League`,`Vitality Stadium`,0],
+          [`2027-04-17`,`23:00`,`Manchester City - Crystal Palace`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-04-24`,`23:00`,`Chelsea - Manchester City`,`Premier League`,`Stamford Bridge`,0],
+          [`2027-05-01`,`23:00`,`Manchester City - Brentford`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-05-08`,`23:00`,`Manchester City - Liverpool`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-05-15`,`23:00`,`Ipswich Town - Manchester City`,`Premier League`,`Portman Road`,0],
+          [`2027-05-23`,`23:00`,`Manchester City - Aston Villa`,`Premier League`,`Etihad Stadium`,0],
+          [`2027-05-31`,`00:00`,`Sunderland - Manchester City`,`Premier League`,`Stadium of Light`,0]
+        ]
+      },
+      {
+        id: 'bayern', name: 'Bayern München', short: 'Bayern', region: 'EU', league: 'Bundesliga', color: 'var(--data-9)',
+        matches: [
+          [`2026-07-25`,`22:30`,`Wehen Wiesbaden - Bayern München (2-1)`,`Club Friendlies`,`BRITA-Arena`,1],
+          [`2026-07-31`,`01:00`,`FC Rottach-Egern - Bayern München (0-15)`,`Club Friendlies`,`-`,1],
+          [`2026-08-04`,`20:00`,`Bayern München - Jeju SK (2-1)`,`Club Friendlies`,`-`,1],
+          [`2026-08-07`,`21:00`,`Bayern München - Aston Villa (2-1)`,`Club Friendlies`,`Kai Tak Sports Park`,1],
+          [`2026-08-15`,`22:30`,`Bayern München - RB Leipzig (3-1)`,`Club Friendlies`,`Allianz Arena`,1],
+          [`2026-08-19`,`01:00`,`FC Heidenheim - Bayern München (2-4)`,`Club Friendlies`,`Voith-Arena`,1],
+          [`2026-08-23`,`03:30`,`Borussia Dortmund - Bayern München (1-2)`,`Super Cup`,`SIGNAL IDUNA PARK`,0],
+          [`2026-08-29`,`03:30`,`Bayern München - VfB Stuttgart (5-1)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-09-03`,`03:45`,`VfL Osnabrück - Bayern München (1-4)`,`DFB Pokal`,`Stadion an der Bremer Brücke`,0],
+          [`2026-09-06`,`01:30`,`Schalke 04 - Bayern München (0-0)`,`Bundesliga`,`VELTINS-Arena`,0],
+          [`2026-09-11`,`04:00`,`Bayern München - Bodø/Glimt (5-0)`,`Champions League`,`Allianz Arena`,0],
+          [`2026-09-14`,`00:30`,`Elversberg - Bayern München (1-2)`,`Bundesliga`,`URSAPHARM-Arena`,0],
+          [`2026-09-19`,`03:30`,`Bayern München - Union Berlin (7-0)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-10-10`,`22:30`,`Augsburg - Bayern München (2-2)`,`Bundesliga`,`WWK Arena`,0],
+          [`2026-10-14`,`04:00`,`Viking - Bayern München (3-3)`,`Champions League`,`Lyse Arena`,0],
+          [`2026-10-18`,`01:30`,`Bayern München - RB Leipzig (6-1)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-10-22`,`04:00`,`Bayern München - Arsenal (2-2)`,`Champions League`,`Allianz Arena`,0],
+          [`2026-10-26`,`01:30`,`Freiburg - Bayern München (1-3)`,`Bundesliga`,`Europa-Park Stadion`,0],
+          [`2026-10-29`,`04:45`,`Bayern München - Magdeburg (6-1)`,`DFB Pokal`,`Allianz Arena`,0],
+          [`2026-11-01`,`02:30`,`Bayern München - Borussia Dortmund (2-2)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-11-04`,`05:00`,`Atlético Madrid - Bayern München (0-2)`,`Champions League`,`Riyadh Air Metropolitano`,0],
+          [`2026-11-07`,`23:30`,`Mainz 05 - Bayern München (1-2)`,`Bundesliga`,`MEWA ARENA`,0],
+          [`2026-11-21`,`04:30`,`Bayern München - 1. FC Köln (1-1)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-11-26`,`05:00`,`Lille - Bayern München (2-1)`,`Champions League`,`Decathlon Arena - Stade Pierre-Mauroy`,0],
+          [`2026-11-28`,`23:30`,`Hamburger SV - Bayern München (0-0)`,`Bundesliga`,`Volksparkstadion`,0],
+          [`2026-12-02`,`04:45`,`Bayern München - Hertha BSC (6-1)`,`DFB Pokal`,`Allianz Arena`,0],
+          [`2026-12-05`,`04:30`,`Bayern München - Paderborn (1-0)`,`Bundesliga`,`Allianz Arena`,0],
+          [`2026-12-09`,`05:00`,`Bayern München - Slavia Prague`,`Champions League`,`Allianz Arena`,0],
+          [`2026-12-14`,`01:30`,`Hoffenheim - Bayern München`,`Bundesliga`,`SNP Arena`,0],
+          [`2026-12-19`,`04:30`,`Bayern München - Werder Bremen`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-01-06`,`02:15`,`Bayern München - Ajax`,`Club Friendlies`,`Talanta Sports Stadium`,1],
+          [`2027-01-10`,`02:30`,`Borussia Mönchengladbach - Bayern München`,`Bundesliga`,`ista-Borussia-Park`,0],
+          [`2027-01-14`,`04:30`,`Bayern München - Bayer Leverkusen`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-01-17`,`02:30`,`Eintracht Frankfurt - Bayern München`,`Bundesliga`,`Deutsche Bank Park`,0],
+          [`2027-01-21`,`05:00`,`Manchester United - Bayern München`,`Champions League`,`Old Trafford`,0],
+          [`2027-01-23`,`23:30`,`VfB Stuttgart - Bayern München`,`Bundesliga`,`MHPArena`,0],
+          [`2027-01-28`,`05:00`,`Bayern München - Real Betis`,`Champions League`,`Allianz Arena`,0],
+          [`2027-01-30`,`09:00`,`Bayern München - Schalke 04`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-02-06`,`09:00`,`Bayern München - Elversberg`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-02-13`,`09:00`,`Union Berlin - Bayern München`,`Bundesliga`,`Stadion An der Alten Försterei`,0],
+          [`2027-02-20`,`09:00`,`Bayern München - Augsburg`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-02-27`,`09:00`,`RB Leipzig - Bayern München`,`Bundesliga`,`Red Bull Arena`,0],
+          [`2027-03-03`,`09:00`,`Bayern München - Freiburg`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-03-06`,`09:00`,`Borussia Dortmund - Bayern München`,`Bundesliga`,`SIGNAL IDUNA PARK`,0],
+          [`2027-03-13`,`09:00`,`Bayern München - Mainz 05`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-03-20`,`09:00`,`1. FC Köln - Bayern München`,`Bundesliga`,`RheinEnergieSTADION`,0],
+          [`2027-04-03`,`09:00`,`Bayern München - Hamburger SV`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-04-10`,`09:00`,`Paderborn - Bayern München`,`Bundesliga`,`Home Deluxe Arena`,0],
+          [`2027-04-17`,`09:00`,`Bayern München - Hoffenheim`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-04-24`,`09:00`,`Werder Bremen - Bayern München`,`Bundesliga`,`Weserstadion`,0],
+          [`2027-05-08`,`09:00`,`Bayern München - Borussia Mönchengladbach`,`Bundesliga`,`Allianz Arena`,0],
+          [`2027-05-15`,`09:00`,`Bayer Leverkusen - Bayern München`,`Bundesliga`,`BayArena`,0],
+          [`2027-05-22`,`22:30`,`Bayern München - Eintracht Frankfurt`,`Bundesliga`,`Allianz Arena`,0]
+        ]
+      },
+      {
+        id: 'inter', name: 'Inter Milan', short: 'Inter', region: 'EU', league: 'Serie A', color: 'var(--data-6)',
+        matches: [
+          [`2026-07-26`,`23:30`,`Karlsruher SC - Inter (1-2)`,`Club Friendlies`,`BBBank Wildpark`,1],
+          [`2026-08-01`,`20:30`,`Manchester City - Inter (2-4)`,`Club Friendlies`,`Kai Tak Sports Park`,1],
+          [`2026-08-05`,`20:10`,`Milan - Inter (1-1)`,`Club Friendlies`,`Optus Stadium`,1],
+          [`2026-08-08`,`20:10`,`Juventus - Inter (1-2)`,`Club Friendlies`,`Optus Stadium`,1],
+          [`2026-08-16`,`02:30`,`Inter - Real Betis (1-0)`,`Club Friendlies`,`Stadio Comunale San Nicola`,1],
+          [`2026-08-23`,`01:30`,`Inter - Monza (4-1)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-08-31`,`03:45`,`Cagliari - Inter (0-1)`,`Serie A`,`Unipol Domus`,0],
+          [`2026-09-06`,`01:00`,`Inter - Napoli (3-2)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-09-09`,`04:00`,`Real Madrid - Inter (2-1)`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2026-09-15`,`03:45`,`Inter - Udinese (5-3)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-09-20`,`01:00`,`Roma - Inter (2-2)`,`Serie A`,`Stadio Olimpico`,0],
+          [`2026-10-11`,`01:00`,`Inter - Parma (3-0)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-10-14`,`04:00`,`Inter - Club Brugge (3-4)`,`Champions League`,`Stadio Giuseppe Meazza`,0],
+          [`2026-10-18`,`01:00`,`Bologna - Inter (1-3)`,`Serie A`,`Stadio Renato Dall'Ara`,0],
+          [`2026-10-22`,`04:00`,`Inter - Shakhtar Donetsk (1-0)`,`Champions League`,`Stadio Giuseppe Meazza`,0],
+          [`2026-10-25`,`20:30`,`Inter - Fiorentina (2-1)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-10-29`,`02:30`,`Venezia - Inter (0-2)`,`Serie A`,`Stadio Pier Luigi Penzo`,0],
+          [`2026-11-01`,`04:45`,`Milan - Inter (3-1)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-11-04`,`05:00`,`Feyenoord - Inter (0-3)`,`Champions League`,`Stadion Feijenoord`,0],
+          [`2026-11-09`,`02:00`,`Inter - Como (2-0)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-11-23`,`04:45`,`Atalanta - Inter (4-4)`,`Serie A`,`New Balance Arena`,0],
+          [`2026-11-26`,`05:00`,`Inter - VfB Stuttgart (2-0)`,`Champions League`,`Stadio Giuseppe Meazza`,0],
+          [`2026-11-29`,`04:45`,`Inter - Genoa (4-0)`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-12-02`,`05:00`,`Inter - Genoa (1-0)`,`Coppa Italia`,`Stadio Giuseppe Meazza`,0],
+          [`2026-12-06`,`02:00`,`Frosinone - Inter (4-4)`,`Serie A`,`Stadio Benito Stirpe`,0],
+          [`2026-12-10`,`05:00`,`Borussia Dortmund - Inter`,`Champions League`,`SIGNAL IDUNA PARK`,0],
+          [`2026-12-13`,`23:00`,`Inter - Torino`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2026-12-19`,`04:45`,`Lecce - Inter`,`Serie A`,`Stadio Ettore Giardiniero`,0],
+          [`2026-12-23`,`05:00`,`Inter - Lazio`,`Super Cup`,`Stadio Giuseppe Meazza`,0],
+          [`2027-01-03`,`20:30`,`Inter - Sassuolo`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2027-01-07`,`04:45`,`Lazio - Inter`,`Serie A`,`Stadio Olimpico`,0],
+          [`2027-01-11`,`04:45`,`Inter - Juventus`,`Serie A`,`Stadio Giuseppe Meazza`,0],
+          [`2027-01-18`,`02:30`,`Parma - Inter`,`Serie A`,`Stadio Ennio Tardini`,0],
+          [`2027-01-20`,`05:00`,`Inter - Liverpool`,`Champions League`,`Stadio Giuseppe Meazza`,0],
+          [`2027-01-25`,`02:30`,`Inter - Venezia`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-01-28`,`05:00`,`Slovan Bratislava - Inter`,`Champions League`,`Štadión Tehelné pole`,0],
+          [`2027-02-01`,`02:30`,`Napoli - Inter`,`Serie A`,`Diego Armando Maradona`,0],
+          [`2027-02-04`,`02:00`,`Inter - Bologna/Palermo`,`Coppa Italia`,`-`,0],
+          [`2027-02-08`,`02:30`,`Inter - Cagliari`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-02-15`,`02:30`,`Inter - Milan`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-02-22`,`02:30`,`Fiorentina - Inter`,`Serie A`,`Artemio Franchi`,0],
+          [`2027-03-01`,`02:30`,`Inter - Atalanta`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-03-08`,`02:30`,`Udinese - Inter`,`Serie A`,`Bluenergy Stadium`,0],
+          [`2027-03-15`,`02:30`,`Torino - Inter`,`Serie A`,`Stadio Olimpico Grande Torino`,0],
+          [`2027-03-22`,`02:30`,`Inter - Frosinone`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-04-05`,`01:30`,`Genoa - Inter`,`Serie A`,`Stadio Luigi Ferraris`,0],
+          [`2027-04-12`,`01:30`,`Inter - Roma`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-04-19`,`01:30`,`Monza - Inter`,`Serie A`,`Stadio Brianteo`,0],
+          [`2027-04-26`,`01:30`,`Inter - Bologna`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-05-03`,`01:30`,`Como - Inter`,`Serie A`,`Stadio G. Sinigaglia`,0],
+          [`2027-05-10`,`01:30`,`Inter - Lecce`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-05-17`,`01:30`,`Juventus - Inter`,`Serie A`,`Allianz Stadium`,0],
+          [`2027-05-24`,`01:30`,`Inter - Lazio`,`Serie A`,`Giuseppe Meazza`,0],
+          [`2027-05-31`,`01:30`,`Sassuolo - Inter`,`Serie A`,`Stadio Mapei`,0]
+        ]
+      },
+      {
+        id: 'psv', name: 'PSV Eindhoven', short: 'PSV', region: 'EU', league: 'Eredivisie', color: 'var(--data-10)',
+        matches: [
+          [`2026-07-04`,`18:00`,`PSV Eindhoven - Royal Antwerp (1-1)`,`Club Friendlies`,`-`,1],
+          [`2026-07-11`,`18:00`,`PSV Eindhoven - Raków Częstochowa (3-2)`,`Club Friendlies`,`-`,1],
+          [`2026-07-26`,`01:00`,`PSV Eindhoven - Villarreal (1-3)`,`Club Friendlies`,`Philips Stadion`,1],
+          [`2026-07-29`,`03:00`,`PSV Eindhoven - FC Eindhoven (3-0)`,`Club Friendlies`,`Philips Stadion`,1],
+          [`2026-08-03`,`01:00`,`PSV Eindhoven - AZ Alkmaar (0-4)`,`Super Cup`,`Philips Stadion`,0],
+          [`2026-08-09`,`03:00`,`PSV Eindhoven - Fortuna Sittard (2-2)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-08-16`,`03:00`,`Excelsior - PSV Eindhoven (1-2)`,`Eredivisie`,`Stadion Woudestein`,0],
+          [`2026-08-23`,`21:30`,`PSV Eindhoven - FC Groningen (5-1)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-08-30`,`19:15`,`FC Utrecht - PSV Eindhoven (1-6)`,`Eredivisie`,`Stadion Galgenwaard`,0],
+          [`2026-09-06`,`03:00`,`Ajax - PSV Eindhoven (1-3)`,`Eredivisie`,`Johan Cruijff ArenA`,0],
+          [`2026-09-11`,`01:45`,`PSV Eindhoven - Shakhtar Donetsk (1-1)`,`Champions League`,`Philips Stadion`,0],
+          [`2026-09-14`,`03:00`,`PSV Eindhoven - Sparta Rotterdam (4-1)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-09-20`,`21:30`,`FC Twente - PSV Eindhoven (3-2)`,`Eredivisie`,`De Grolsch Veste`,0],
+          [`2026-10-10`,`03:00`,`PSV Eindhoven - SC Heerenveen (2-0)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-10-14`,`04:00`,`RB Leipzig - PSV Eindhoven (1-0)`,`Champions League`,`Red Bull Arena`,0],
+          [`2026-10-17`,`23:30`,`ADO Den Haag - PSV Eindhoven (2-1)`,`Eredivisie`,`WerkTalent Stadion`,0],
+          [`2026-10-21`,`04:00`,`FC Porto - PSV Eindhoven (0-1)`,`Champions League`,`Estádio Do Dragão`,0],
+          [`2026-10-25`,`22:30`,`PSV Eindhoven - Feyenoord (1-1)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-11-01`,`02:45`,`PSV Eindhoven - Willem II (7-0)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-11-05`,`05:00`,`PSV Eindhoven - Club Brugge (1-2)`,`Champions League`,`Philips Stadion`,0],
+          [`2026-11-09`,`00:45`,`Cambuur - PSV Eindhoven (2-5)`,`Eredivisie`,`Kooi Stadion`,0],
+          [`2026-11-22`,`00:30`,`NEC Nijmegen - PSV Eindhoven (1-4)`,`Eredivisie`,`Goffertstadion`,0],
+          [`2026-11-25`,`05:00`,`Real Madrid - PSV Eindhoven (5-1)`,`Champions League`,`Estadio Bernabéu`,0],
+          [`2026-11-29`,`02:45`,`PSV Eindhoven - Go Ahead Eagles (4-0)`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-12-06`,`04:00`,`AZ Alkmaar - PSV Eindhoven (1-2)`,`Eredivisie`,`AFAS Stadion`,0],
+          [`2026-12-10`,`05:00`,`PSV Eindhoven - Atlético Madrid`,`Champions League`,`Philips Stadion`,0],
+          [`2026-12-13`,`20:15`,`PSV Eindhoven - Telstar`,`Eredivisie`,`Philips Stadion`,0],
+          [`2026-12-17`,`05:00`,`PSV Eindhoven - Vitesse`,`KNVB Cup`,`Philips Stadion`,0],
+          [`2026-12-21`,`04:00`,`PSV Eindhoven - PEC Zwolle`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-01-10`,`22:30`,`Feyenoord - PSV Eindhoven`,`Eredivisie`,`Stadion Feijenoord`,0],
+          [`2027-01-17`,`05:00`,`Fortuna Sittard - PSV Eindhoven`,`Eredivisie`,`Fortuna Sittard Stadion`,0],
+          [`2027-01-21`,`05:00`,`Viking - PSV Eindhoven`,`Champions League`,`Lyse Arena`,0],
+          [`2027-01-24`,`05:00`,`PSV Eindhoven - ADO Den Haag`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-01-28`,`05:00`,`PSV Eindhoven - VfB Stuttgart`,`Champions League`,`Philips Stadion`,0],
+          [`2027-01-31`,`04:00`,`Willem II - PSV Eindhoven`,`Eredivisie`,`Koning Willem II Stadion`,0],
+          [`2027-02-14`,`04:00`,`PSV Eindhoven - FC Twente`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-02-21`,`04:00`,`PSV Eindhoven - Cambuur`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-02-28`,`04:00`,`Sparta Rotterdam - PSV Eindhoven`,`Eredivisie`,`Sparta Stadion Het Kasteel`,0],
+          [`2027-03-07`,`04:00`,`PSV Eindhoven - FC Utrecht`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-03-14`,`04:00`,`Telstar - PSV Eindhoven`,`Eredivisie`,`BUKO Stadion`,0],
+          [`2027-03-21`,`04:00`,`FC Groningen - PSV Eindhoven`,`Eredivisie`,`Euroborg`,0],
+          [`2027-04-04`,`03:00`,`PSV Eindhoven - AZ Alkmaar`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-04-11`,`03:00`,`PEC Zwolle - PSV Eindhoven`,`Eredivisie`,`MAC3PARK Stadion`,0],
+          [`2027-04-25`,`03:00`,`PSV Eindhoven - Ajax`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-05-02`,`03:00`,`Go Ahead Eagles - PSV Eindhoven`,`Eredivisie`,`De Adelaarshorst`,0],
+          [`2027-05-09`,`03:00`,`PSV Eindhoven - Excelsior`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-05-16`,`21:30`,`PSV Eindhoven - NEC Nijmegen`,`Eredivisie`,`Philips Stadion`,0],
+          [`2027-05-23`,`21:30`,`SC Heerenveen - PSV Eindhoven`,`Eredivisie`,`Abe Lenstra Stadion`,0]
+        ]
+      }
+    ];
+
+    const MONTHS = [
+      { key: '2026-07', label: '2026/07' },
+      { key: '2026-08', label: '2026/08' },
+      { key: '2026-09', label: '2026/09' },
+      { key: '2026-10', label: '2026/10' },
+      { key: '2026-11', label: '2026/11' },
+      { key: '2026-12', label: '2026/12' },
+      { key: '2027-01', label: '2027/01' },
+      { key: '2027-02', label: '2027/02' },
+      { key: '2027-03', label: '2027/03' },
+      { key: '2027-04', label: '2027/04' },
+      { key: '2027-05', label: '2027/05' },
+      { key: '2027-06', label: '2027/06' }
+    ];
+
+    const state = {
+      selectedClubIds: ['kashima', 'machida', 'urawa', 'real', 'psg', 'mancity'],
+      officialOnly: false,
+      compCategory: 'all',
+      activeView: 'calendar',
+      calendarMonth: '2026-12',
+      tableMonth: 'all',
+      tableRestFilter: 'all',
+      tableStatusFilter: 'all',
+      tableSearch: ''
+    };
+
+    function parseDateUTC(dateStr) {
+      const parts = dateStr.split('-');
+      return Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    }
+
+    function hasRecordedScore(matchTitle) {
+      return /\d+-\d+/.test(matchTitle);
+    }
+
+    function classifyComp(compStr, isPreseason) {
+      if (isPreseason) return 'preseason';
+      const c = compStr.toLowerCase();
+      if (c.includes('champions league') || c.includes('acle') || c.includes('acl2')) {
+        return 'continental';
+      }
+      if (
+        c.includes('cup') ||
+        c.includes('pokal') ||
+        c.includes('copa') ||
+        c.includes('coppa') ||
+        c.includes('coupe') ||
+        c.includes('community shield') ||
+        c.includes('天皇杯') ||
+        c.includes('jリーグカップ')
+      ) {
+        return 'cup';
+      }
+      return 'league';
+    }
+
+    function getFilteredClubMatches(club) {
+      const filtered = club.matches
+        .filter((m) => {
+          const isPre = m[5] === 1;
+          if (state.officialOnly && isPre) return false;
+          const cat = classifyComp(m[3], isPre);
+          if (state.compCategory !== 'all' && cat !== state.compCategory) return false;
+          return true;
+        })
+        .map((m) => ({
+          clubId: club.id,
+          clubName: club.name,
+          clubShort: club.short,
+          clubColor: club.color,
+          date: m[0],
+          month: m[0].slice(0, 7),
+          time: m[1],
+          title: m[2],
+          comp: m[3],
+          venue: m[4],
+          isPreseason: m[5] === 1,
+          compCat: classifyComp(m[3], m[5] === 1),
+          completed: hasRecordedScore(m[2]),
+          restDays: null
+        }));
+
+      filtered.sort((a, b) => a.date.localeCompare(b.date));
+
+      for (let i = 1; i < filtered.length; i++) {
+        const diffDays = Math.round(
+          (parseDateUTC(filtered[i].date) - parseDateUTC(filtered[i - 1].date)) / 86400000
+        );
+        filtered[i].restDays = Math.max(0, diffDays - 1);
+      }
+      return filtered;
+    }
+
+    function getRestBadgeInfo(restDays) {
+      if (restDays === null) {
+        return { text: '初戦', cls: 'rest-neutral', tier: 'first' };
+      }
+      if (restDays <= 2) {
+        return { text: `中${restDays}日`, cls: 'rest-red', tier: 'red' };
+      }
+      if (restDays === 3) {
+        return { text: `中3日`, cls: 'rest-amber', tier: 'amber' };
+      }
+      if (restDays <= 6) {
+        return { text: `中${restDays}日`, cls: 'rest-green', tier: 'green' };
+      }
+      return { text: `中${restDays}日`, cls: 'rest-neutral', tier: 'neutral' };
+    }
+
+    function renderClubSelectors() {
+      const jpWrap = document.getElementById('club-chips-jp');
+      const euWrap = document.getElementById('club-chips-eu');
+      if (!jpWrap || !euWrap) return;
+
+      const buildChips = (region) =>
+        CLUBS.filter((c) => c.region === region)
+          .map((c) => {
+            const active = state.selectedClubIds.includes(c.id);
+            return `<button type="button" class="club-chip" aria-pressed="${active}" onclick="toggleClub('${c.id}')">
+              <span class="club-swatch" style="background:${c.color};"></span>
+              <span>${c.short}</span>
+            </button>`;
+          })
+          .join('');
+
+      jpWrap.innerHTML = buildChips('JP');
+      euWrap.innerHTML = buildChips('EU');
+    }
+
+    function renderKpiCards(clubDatasets) {
+      const container = document.getElementById('kpi-cards-container');
+      const countLabel = document.getElementById('kpi-count-label');
+      if (!container || !countLabel) return;
+
+      countLabel.textContent = `選択中: ${clubDatasets.length} / ${CLUBS.length} クラブ`;
+
+      if (clubDatasets.length === 0) {
+        container.innerHTML = `<div class="empty-state">
+          <p style="margin:0 0 8px;">比較するクラブが選択されていません。</p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="applyPreset('all')">全11クラブを選択する</button>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = clubDatasets
+        .map(({ club, matches }) => {
+          const total = matches.length;
+          const completed = matches.filter((m) => m.completed).length;
+          const remaining = total - completed;
+
+          let red = 0;
+          let amber = 0;
+          let green = 0;
+          let neutral = 0;
+          let restSum = 0;
+          let restCount = 0;
+
+          matches.forEach((m) => {
+            if (m.restDays === null) return;
+            restSum += m.restDays;
+            restCount++;
+            if (m.restDays <= 2) red++;
+            else if (m.restDays === 3) amber++;
+            else if (m.restDays <= 6) green++;
+            else neutral++;
+          });
+
+          const avgRest = restCount > 0 ? (restSum / restCount).toFixed(1) : '-';
+          const denom = Math.max(1, restCount);
+          const pRed = (red / denom) * 100;
+          const pAmber = (amber / denom) * 100;
+          const pGreen = (green / denom) * 100;
+          const pNeutral = (neutral / denom) * 100;
+
+          return `<article class="club-kpi-card" style="border-top-color: ${club.color};">
+            <div class="club-kpi-header">
+              <h3 class="club-kpi-name">${club.name}</h3>
+              <span class="club-league-tag">${club.league}</span>
+            </div>
+            <div class="kpi-main-figure" title="合計 ${total}試合（終了済み ${completed}試合 / 残り ${remaining}試合）">
+              <span>${total}</span>
+              <span class="kpi-sub-split">(${completed}/${remaining}) 試合</span>
+            </div>
+            <div class="density-bar-wrap" aria-label="休養日数分布バー">
+              <div class="density-seg-red" style="width:${pRed}%" title="中2日以下: ${red}回"></div>
+              <div class="density-seg-amber" style="width:${pAmber}%" title="中3日: ${amber}回"></div>
+              <div class="density-seg-green" style="width:${pGreen}%" title="中4〜6日: ${green}回"></div>
+              <div class="density-seg-neutral" style="width:${pNeutral}%" title="中7日以上: ${neutral}回"></div>
+            </div>
+            <div class="kpi-stats-row">
+              <div class="kpi-stat-cell"><span>中2日以下</span><strong style="color:var(--error);">${red}</strong></div>
+              <div class="kpi-stat-cell"><span>中3日</span><strong style="color:var(--warning);">${amber}</strong></div>
+              <div class="kpi-stat-cell"><span>中4日+</span><strong style="color:var(--positive);">${green + neutral}</strong></div>
+              <div class="kpi-stat-cell"><span>平均中</span><strong>${avgRest}日</strong></div>
+            </div>
+          </article>`;
+        })
+        .join('');
+    }
+
+    function renderMonthlyMatrix(clubDatasets) {
+      const container = document.getElementById('matrix-container');
+      if (!container) return;
+
+      if (clubDatasets.length === 0) {
+        container.innerHTML = `<div class="empty-state">クラブを選択すると月別の試合密度マトリクスが表示されます。</div>`;
+        return;
+      }
+
+      const headers = MONTHS.map((m) => `<th style="text-align:center;">${m.label.slice(2)}</th>`).join('');
+      const rows = clubDatasets
+        .map(({ club, matches }) => {
+          const total = matches.length;
+          const completed = matches.filter((m) => m.completed).length;
+          const remaining = total - completed;
+
+          const cells = MONTHS.map((mo) => {
+            const moMatches = matches.filter((m) => m.month === mo.key);
+            const cnt = moMatches.length;
+            const tight = moMatches.filter((m) => m.restDays !== null && m.restDays <= 3).length;
+            if (cnt === 0) return `<td class="heat-cell" style="color:var(--outline);">—</td>`;
+            let cls = '';
+            if (tight >= 3 || cnt >= 7) cls = 'heat-high';
+            else if (tight >= 1 || cnt >= 5) cls = 'heat-mid';
+            else cls = 'heat-low';
+            const tightTxt = tight > 0 ? `(${tight})` : '';
+            return `<td class="heat-cell ${cls}" title="${club.short} ${mo.label}: ${cnt}試合 / 中3日以下 ${tight}回">${cnt}${tightTxt}</td>`;
+          }).join('');
+
+          return `<tr>
+            <td>
+              <span class="club-tag-inline">
+                <span class="club-swatch" style="background:${club.color};"></span>
+                <span>${club.short}</span>
+              </span>
+            </td>
+            <td class="num-cell"><strong>${total}</strong> (${completed}/${remaining})</td>
+            ${cells}
+          </tr>`;
+        })
+        .join('');
+
+      container.innerHTML = `<table class="carbon-table">
+        <thead>
+          <tr>
+            <th>クラブ</th>
+            <th style="text-align:right;">合計 (終了/残)</th>
+            ${headers}
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderCalendarMonthPills() {
+      const wrap = document.getElementById('calendar-month-pills');
+      if (!wrap) return;
+      wrap.innerHTML = MONTHS.map(
+        (m) => `<button type="button" class="month-pill ${state.calendarMonth === m.key ? 'active' : ''}" onclick="setCalendarMonth('${m.key}')">${m.label}</button>`
+      ).join('');
+    }
+
+    function renderCalendarGrid(clubDatasets) {
+      const container = document.getElementById('calendar-grid-container');
+      if (!container) return;
+
+      if (clubDatasets.length === 0) {
+        container.innerHTML = `<div class="empty-state">比較するクラブを選択してください。</div>`;
+        return;
+      }
+
+      const [yr, mo] = state.calendarMonth.split('-').map(Number);
+      const firstDay = new Date(Date.UTC(yr, mo - 1, 1));
+      const startDow = (firstDay.getUTCDay() + 6) % 7; // Monday = 0
+      const daysInMonth = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
+
+      const matchMap = {};
+      clubDatasets.forEach(({ matches }) => {
+        matches.forEach((m) => {
+          if (m.month === state.calendarMonth) {
+            if (!matchMap[m.date]) matchMap[m.date] = [];
+            matchMap[m.date].push(m);
+          }
+        });
+      });
+
+      const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+      let html = `<div class="calendar-grid">`;
+      weekdays.forEach((w) => {
+        html += `<div class="cal-weekday">${w}</div>`;
+      });
+
+      const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - startDow + 1;
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          html += `<div class="cal-cell other-month"></div>`;
+          continue;
+        }
+        const dd = String(dayNum).padStart(2, '0');
+        const dateStr = `${state.calendarMonth}-${dd}`;
+        const isToday = dateStr === '2026-12-06';
+        const dayMatches = matchMap[dateStr] || [];
+
+        const itemsHtml = dayMatches
+          .map((m) => {
+            const badge = getRestBadgeInfo(m.restDays);
+            return `<div class="cal-match-item" style="border-left-color:${m.clubColor};" title="${m.date} ${m.time} | ${m.title} (${m.comp})">
+              <div class="cal-match-top">
+                <span>${m.clubShort}</span>
+                <span class="rest-badge ${badge.cls}">${badge.text}</span>
+              </div>
+              <div class="cal-match-opp">${m.title}</div>
+              <div class="cal-match-meta">
+                <span>${m.time}</span>
+                <span>${m.comp.split(' ')[0]}</span>
+              </div>
+            </div>`;
+          })
+          .join('');
+
+        html += `<div class="cal-cell ${isToday ? 'is-today' : ''}">
+          <div class="cal-day-num">
+            <span>${mo}/${dayNum}</span>
+            ${isToday ? '<span class="cal-today-tag">基準日</span>' : ''}
+          </div>
+          ${itemsHtml}
+        </div>`;
+      }
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function populateTableMonthSelect() {
+      const sel = document.getElementById('table-month-select');
+      if (!sel) return;
+      const opts = MONTHS.map((m) => `<option value="${m.key}">${m.label} (${Number(m.key.slice(5))}月)</option>`).join('');
+      sel.innerHTML = `<option value="all">全期間 (2026年7月〜2027年6月)</option>${opts}`;
+      sel.value = state.tableMonth;
+    }
+
+    function renderScheduleTable(clubDatasets) {
+      const container = document.getElementById('table-container');
+      if (!container) return;
+
+      let combined = [];
+      clubDatasets.forEach(({ matches }) => {
+        combined = combined.concat(matches);
+      });
+
+      const q = state.tableSearch.trim().toLowerCase();
+      combined = combined.filter((m) => {
+        if (state.tableMonth !== 'all' && m.month !== state.tableMonth) return false;
+        if (state.tableRestFilter === 'red' && (m.restDays === null || m.restDays > 2)) return false;
+        if (state.tableRestFilter === 'tight' && (m.restDays === null || m.restDays > 3)) return false;
+        if (state.tableStatusFilter === 'completed' && !m.completed) return false;
+        if (state.tableStatusFilter === 'remaining' && m.completed) return false;
+        if (q) {
+          const hay = `${m.clubName} ${m.clubShort} ${m.title} ${m.comp} ${m.venue}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      combined.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+      if (combined.length === 0) {
+        container.innerHTML = `<div class="empty-state">条件に一致する試合が見つかりません。フィルター条件を緩めてお試しください。</div>`;
+        return;
+      }
+
+      const rows = combined
+        .map((m) => {
+          const badge = getRestBadgeInfo(m.restDays);
+          let compCls = 'comp-pill';
+          if (m.compCat === 'continental') compCls += ' comp-ucl';
+          else if (m.compCat === 'preseason') compCls += ' comp-pre';
+
+          const statusHtml = m.completed
+            ? `<span class="score-pill">終了</span>`
+            : `<span class="upcoming-time">${m.time}</span>`;
+
+          return `<tr>
+            <td style="font-family:var(--font-label); white-space:nowrap;">${m.date} <span style="color:var(--on-surface-variant);">${m.time}</span></td>
+            <td>
+              <span class="club-tag-inline">
+                <span class="club-swatch" style="background:${m.clubColor};"></span>
+                <span>${m.clubShort}</span>
+              </span>
+            </td>
+            <td><span class="${compCls}">${m.comp}</span></td>
+            <td style="font-weight:500;">${m.title}</td>
+            <td>${statusHtml}</td>
+            <td style="color:var(--on-surface-variant);">${m.venue}</td>
+            <td style="text-align:center;"><span class="rest-badge ${badge.cls}">${badge.text}</span></td>
+          </tr>`;
+        })
+        .join('');
+
+      container.innerHTML = `<table class="carbon-table">
+        <thead>
+          <tr>
+            <th>日時 (JST)</th>
+            <th>クラブ</th>
+            <th>大会・節</th>
+            <th>試合・スコア</th>
+            <th>状態 / KO</th>
+            <th>会場</th>
+            <th style="text-align:center;">試合間隔</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    function renderAll() {
+      renderClubSelectors();
+
+      const selectedClubs = CLUBS.filter((c) => state.selectedClubIds.includes(c.id));
+      const clubDatasets = selectedClubs.map((club) => ({
+        club,
+        matches: getFilteredClubMatches(club)
+      }));
+
+      renderKpiCards(clubDatasets);
+      renderMonthlyMatrix(clubDatasets);
+      renderCalendarMonthPills();
+      renderCalendarGrid(clubDatasets);
+      renderScheduleTable(clubDatasets);
+    }
+
+    // Hoisted event handlers
+    function toggleClub(clubId) {
+      const idx = state.selectedClubIds.indexOf(clubId);
+      if (idx >= 0) {
+        state.selectedClubIds.splice(idx, 1);
+      } else {
+        state.selectedClubIds.push(clubId);
+      }
+      renderAll();
+    }
+
+    function toggleRegion(region) {
+      const regionIds = CLUBS.filter((c) => c.region === region).map((c) => c.id);
+      const allSelected = regionIds.every((id) => state.selectedClubIds.includes(id));
+      if (allSelected) {
+        state.selectedClubIds = state.selectedClubIds.filter((id) => !regionIds.includes(id));
+      } else {
+        regionIds.forEach((id) => {
+          if (!state.selectedClubIds.includes(id)) state.selectedClubIds.push(id);
+        });
+      }
+      renderAll();
+    }
+
+    function applyPreset(key) {
+      if (key === 'jleague_acl') {
+        state.selectedClubIds = ['kashima', 'machida', 'urawa'];
+      } else if (key === 'jleague_all') {
+        state.selectedClubIds = ['kashima', 'machida', 'urawa', 'chiba', 'iwata'];
+      } else if (key === 'europe_ucl') {
+        state.selectedClubIds = ['real', 'psg', 'mancity', 'bayern', 'inter', 'psv'];
+      } else {
+        state.selectedClubIds = CLUBS.map((c) => c.id);
+      }
+      renderAll();
+    }
+
+    function toggleOfficialOnly() {
+      state.officialOnly = !state.officialOnly;
+      const btn = document.getElementById('btn-official-only');
+      const lbl = document.getElementById('official-only-label');
+      if (btn) btn.setAttribute('aria-pressed', String(state.officialOnly));
+      if (lbl) {
+        lbl.textContent = state.officialOnly
+          ? '公式戦のみ（プレシーズン・TM除外中）'
+          : 'プレシーズン・練習試合(TM)を含める';
+      }
+      renderAll();
+    }
+
+    function setCompCategory(val) {
+      state.compCategory = val;
+      renderAll();
+    }
+
+    function switchViewTab(tab) {
+      state.activeView = tab;
+      const tabCal = document.getElementById('tab-calendar');
+      const tabTbl = document.getElementById('tab-table');
+      const panelCal = document.getElementById('panel-calendar');
+      const panelTbl = document.getElementById('panel-table');
+      if (tabCal) tabCal.setAttribute('aria-selected', String(tab === 'calendar'));
+      if (tabTbl) tabTbl.setAttribute('aria-selected', String(tab === 'table'));
+      if (panelCal) panelCal.style.display = tab === 'calendar' ? 'block' : 'none';
+      if (panelTbl) panelTbl.style.display = tab === 'table' ? 'block' : 'none';
+    }
+
+    function setCalendarMonth(monthKey) {
+      state.calendarMonth = monthKey;
+      renderAll();
+    }
+
+    function stepMonth(delta) {
+      const idx = MONTHS.findIndex((m) => m.key === state.calendarMonth);
+      const next = Math.min(MONTHS.length - 1, Math.max(0, idx + delta));
+      state.calendarMonth = MONTHS[next].key;
+      renderAll();
+    }
+
+    function setTableMonth(val) {
+      state.tableMonth = val;
+      renderAll();
+    }
+
+    function setTableRestFilter(val) {
+      state.tableRestFilter = val;
+      renderAll();
+    }
+
+    function setTableStatusFilter(val) {
+      state.tableStatusFilter = val;
+      renderAll();
+    }
+
+    function setTableSearch(val) {
+      state.tableSearch = val;
+      renderAll();
+    }
+
+    function toggleNotationHelp() {
+      const pop = document.getElementById('notation-popover');
+      const btn = document.getElementById('help-btn');
+      if (!pop || !btn) return;
+      const isOpen = pop.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateTableMonthSelect();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
